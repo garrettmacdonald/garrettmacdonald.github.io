@@ -50,12 +50,12 @@ function render() {
       <div class="stat"><div class="n">${c.opened}/${c.total}</div><div class="l">Opened</div></div>
       <div class="stat"><div class="n">${c.adults + c.kids}</div><div class="l">Headcount</div></div>
     </div>
-    <div class="tabs">${[["guests", "Guests"], ["send", "Message & remind"], ["share", "Share link"], ["event", "Edit details"], ["log", "Activity"]]
+    <div class="tabs">${[["guests", "Guests"], ["send", "Message & remind"], ["share", "Share link"], ["event", "Edit details"], ["art", "Invite pictures"], ["log", "Activity"]]
       .map(([k, t]) => `<button class="tab ${S.tab === k ? "on" : ""}" data-t="${k}">${t}</button>`).join("")}</div>
-    <section class="panel" id="body">${({ guests: guestsTab, send: sendTab, share: shareTab, event: eventTab, log: logTab })[S.tab]()}</section>`;
+    <section class="panel" id="body">${({ guests: guestsTab, send: sendTab, share: shareTab, event: eventTab, art: artTab, log: logTab })[S.tab]()}</section>`;
   $("#refresh").onclick = refresh;
   $$(".tab").forEach(b => b.onclick = () => { S.tab = b.dataset.t; render(); });
-  ({ guests: wireGuests, send: wireSend, share: wireShare, event: wireEvent, log: () => {} })[S.tab]();
+  ({ guests: wireGuests, send: wireSend, share: wireShare, event: wireEvent, art: wireArt, log: () => {} })[S.tab]();
 }
 
 /* ---------- guests ---------- */
@@ -232,6 +232,72 @@ function wireEvent() {
     ["showGuestList", "openLink", "askKids"].forEach(k => event[k] = $("#" + k).checked);
     await api("hostSaveEvent", { e: E, k: K, event }); toast("Saved"); refresh();
   };
+}
+
+/* ---------- invite pictures ---------- */
+// Slots on the episode card: one picture under each girl's balloon number, one across the bottom.
+// Garrett supplies the images (cropped on his phone, or from a template he bought); we just place them.
+function artTab() {
+  const ev = S.event, kids = ev.kids && ev.kids.length ? ev.kids : [];
+  const slot = (id, label, src, hint) => `<div class="slot">
+      <div class="thumb">${src ? `<img src="${esc(src)}" alt="">` : "empty"}</div>
+      <div><b>${label}</b><div class="small muted">${hint}</div>
+        <input type="file" accept="image/*" data-slot="${id}" style="margin-top:6px">
+        <div class="copybox"><input type="url" placeholder="…or paste an image link" data-url="${id}"><button class="btn ghost sm" data-useurl="${id}">Use</button></div>
+        <label class="toggle small" style="margin-top:6px"><input type="checkbox" data-white="${id}" checked> Remove white background when uploading</label>
+        ${src ? `<button class="btn danger sm" data-clear="${id}" style="margin-top:6px">Remove picture</button>` : ""}</div></div>`;
+  return `<div class="grid2"><div>
+    <h2>Invite pictures</h2>
+    <p class="hint">Add your own pictures to the invite. Crop each one on your phone first (Photos → Edit → Crop) so it's just the character. A PNG with a see-through background looks best; otherwise leave “remove white background” on. Empty slots show the built-in art.</p>
+    ${ev.layout !== "episode" ? `<p class="err">These slots show on the Episode card style. Switch to it under Edit details.</p>` : ""}
+    ${kids.map((k, i) => slot("kid" + i, `Under ${esc(k.name || "girl " + (i + 1))}'s ${esc(k.age)}`, k.img, "Sits under the balloon number, above the name.")).join("")}
+    ${slot("strip", "Bottom strip", ev.stripImg, "A wide picture across the bottom (replaces the balloon row).")}
+    <p class="small muted" id="artmsg"></p>
+  </div><div>
+    <h2>Preview</h2><div class="preview-card">${episodeCard(ev)}</div>
+  </div></div>`;
+}
+function fileToPng(file, removeWhite, maxW) {
+  return new Promise((res, rej) => {
+    const img = new Image(); img.onerror = rej;
+    img.onload = () => {
+      const scale = Math.min(1, maxW / img.width), c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      const x = c.getContext("2d"); x.drawImage(img, 0, 0, c.width, c.height);
+      if (removeWhite) {
+        // flood-fill from the edges so only background white goes clear (white inside the picture stays)
+        const d = x.getImageData(0, 0, c.width, c.height), p = d.data, W = c.width, H = c.height;
+        const near = (i) => p[i] > 228 && p[i + 1] > 228 && p[i + 2] > 222;
+        const seen = new Uint8Array(W * H), q = [];
+        for (let i = 0; i < W; i++) q.push(i, (H - 1) * W + i); for (let j = 0; j < H; j++) q.push(j * W, j * W + W - 1);
+        while (q.length) { const n = q.pop(); if (seen[n]) continue; seen[n] = 1; const i = n * 4; if (!near(i)) continue; p[i + 3] = 0;
+          const cx = n % W, cy = (n / W) | 0; if (cx > 0) q.push(n - 1); if (cx < W - 1) q.push(n + 1); if (cy > 0) q.push(n - W); if (cy < H - 1) q.push(n + W); }
+        x.putImageData(d, 0, 0);
+      }
+      res(c.toDataURL("image/png"));
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function saveSlot(id, src) {
+  const ev = S.event;
+  if (id === "strip") await api("hostSaveEvent", { e: E, k: K, event: { stripImg: src } });
+  else { const i = +id.slice(3), kids = JSON.parse(JSON.stringify(ev.kids)); kids[i].img = src; await api("hostSaveEvent", { e: E, k: K, event: { kids } }); }
+  toast(src ? "Picture added" : "Picture removed"); refresh();
+}
+function wireArt() {
+  $$("[data-slot]").forEach(inp => inp.onchange = async () => {
+    const id = inp.dataset.slot, f = inp.files[0]; if (!f) return;
+    $("#artmsg").textContent = "Processing…";
+    try {
+      const png = await fileToPng(f, $(`[data-white="${id}"]`).checked, id === "strip" ? 1200 : 600);
+      // live: upload to the backend (saved in Google Drive), get back a link; demo: keep it in this browser
+      const src = DEMO ? png : (await api("hostUploadImage", { e: E, k: K, name: id + ".png", dataUrl: png })).url;
+      await saveSlot(id, src);
+    } catch (err) { $("#artmsg").textContent = "Couldn't use that image: " + err.message; }
+  });
+  $$("[data-useurl]").forEach(b => b.onclick = () => { const v = $(`[data-url="${b.dataset.useurl}"]`).value.trim(); if (v) saveSlot(b.dataset.useurl, v); });
+  $$("[data-clear]").forEach(b => b.onclick = () => saveSlot(b.dataset.clear, ""));
 }
 
 /* ---------- log ---------- */

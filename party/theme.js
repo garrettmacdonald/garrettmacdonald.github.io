@@ -84,7 +84,7 @@ function episodeCard(ev, guestName) {
     <div class="ep-top">This episode is called</div>
     <div class="ep-title">${esc(ev.episode || "The Birthday Party")}</div>
     <div class="ep-kids">${kids.map((k, i) => `<div class="ep-kid">
-        ${balloonNumber(k.age, k.color, i)}${kidArt(k.art)}
+        ${balloonNumber(k.age, k.color, i)}${k.img ? `<img class="kidimg" src="${esc(k.img)}" alt="">` : kidArt(k.art)}
         <div class="ep-name" style="color:${(KID_COLORS[k.color] || KID_COLORS.blue)[1]}">${esc(k.name)}’s</div>
         <div class="ep-nth">${ordinal(+k.age)} birthday</div></div>`).join("")}</div>
     <div class="ep-join">Join us for a birthday celebration</div>
@@ -96,7 +96,7 @@ function episodeCard(ev, guestName) {
       ${ev.address ? `<div><a href="${mapsLink(ev.address)}" target="_blank" rel="noopener">${esc(ev.address)}</a></div>` : ""}
       ${ev.deadline ? `<div>RSVP by ${fmtShort(ev.deadline)} · below ↓</div>` : ""}
     </div>
-    <div class="ep-bottom">${partyStrip()}</div>
+    <div class="ep-bottom">${ev.stripImg ? `<img class="stripimg" src="${esc(ev.stripImg)}" alt="">` : partyStrip()}</div>
   </div>`;
 }
 

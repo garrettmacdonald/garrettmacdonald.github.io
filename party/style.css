@@ -86,6 +86,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ep-kids { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin-top: 4px; }
 .ep-kid .bnum { width: 58%; max-width: 150px; display: block; margin: 0 auto -8px; }
 .ep-kid .kidart { width: 62%; max-width: 160px; display: block; margin: 0 auto; }
+.ep-kid .kidimg { display: block; margin: 0 auto; width: 70%; max-width: 190px; max-height: 210px; object-fit: contain; }
+.ep-bottom .stripimg { display: block; width: 100%; height: auto; }
+.slot { border: 2px dashed var(--rule); border-radius: 14px; padding: 12px; margin-top: 12px; display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: center; }
+.slot .thumb { width: 84px; height: 84px; border-radius: 10px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 14px 14px; display: grid; place-items: center; overflow: hidden; font-size: 12px; color: var(--muted); text-align: center; }
+.slot .thumb img { max-width: 100%; max-height: 100%; }
+.slot input[type=file] { font-size: 13px; }
+.preview-card { border-radius: 18px; overflow: hidden; border: 1px solid var(--rule); transform-origin: top left; }
 .ep-name { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: clamp(28px, 8vw, 40px); letter-spacing: .06em; text-transform: uppercase; line-height: 1.1; margin-top: 6px; }
 .ep-nth { text-transform: uppercase; font-size: clamp(14px, 4vw, 19px); letter-spacing: .03em; }
 .ep-join { font-family: "Fredoka", sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .2em; font-size: clamp(12px, 3.5vw, 17px); margin: 26px 0 14px; }
