@@ -17,7 +17,7 @@ async function remote(action, data) {
 }
 
 /* ---------------- demo backend (localStorage) ---------------- */
-const DKEY = "party-demo-v4";
+const DKEY = "party-demo-v5";
 function tok(n = 10) { const a = "abcdefghjkmnpqrstuvwxyz23456789"; let s = ""; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function demoSeed() {
   const d = new Date(); d.setDate(d.getDate() + 40); while (d.getDay() !== 6) d.setDate(d.getDate() + 1);
@@ -32,11 +32,11 @@ function demoSeed() {
         id: "demo", hostKey: "demo",
         event: {
           title: "Big Sis & Care Bear's Birthday", honoree: "Big Sister", tagline: "Big sister turns 3 and our little Care Bear turns 1!", theme: "playtime", cover: "",
-          layout: "episode", episode: "The Birthday Party", schedule: "Play 10–11 · Cake 11–12",
+          layout: "episode", episode: "The Birthday Party", schedule: "Play 3–4 · Cake 4–5",
           kids: [{ name: "Big Sis", age: 3, color: "blue", art: "party" }, { name: "Care Bear", age: 1, color: "pink", art: "carebear" }],
-          date, start: "10:00", end: "12:00", tz: "America/New_York", locationName: "Our house", address: "123 Example Lane, Anytown, USA",
+          date: "2027-01-23", start: "15:00", end: "17:00", tz: "America/New_York", locationName: "Our house", address: "123 Example Lane, Anytown, USA",
           note: "Come play a game of Keepy Uppy with us! Dress as your favorite Bluey character (or bring your favorite Care Bear).\n\nPizza, cake and lots of balloons. Siblings welcome. No gifts needed, your company is the present.",
-          deadline: dl.toISOString().slice(0, 10), hosts: "Mom & Dad", contact: "", showGuestList: true, openLink: true, askKids: true,
+          deadline: "2027-01-16", hosts: "Mom & Dad", contact: "", showGuestList: true, openLink: true, askKids: true,
           auto: { on: true, texts: true, nudgeDays: 3, r1Days: 7, r2Days: 1 }, sent: {}
         },
         guests: [
