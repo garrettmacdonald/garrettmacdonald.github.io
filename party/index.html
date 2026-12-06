@@ -45,6 +45,28 @@ function render() {
   const dlPassed = ev.deadline && new Date(ev.deadline + "T23:59") < new Date();
   const T = applyTheme(ev), C = T.copy, play = T.body === "theme-playtime";
   const kick = g && g.name ? (C.kicker ? `${C.kicker} ${esc(g.name)}, you're invited` : "Dear " + esc(g.name) + ", you're invited") : (C.kicker || "You're invited");
+  const card = ev.cover ? `<img class="cover" src="${esc(ev.cover)}" alt="${esc(ev.title)} invitation">`
+    : ev.layout === "episode" ? episodeCard(ev, g && g.name) : null;
+  if (card) {
+    $("#app").innerHTML = `
+    <article class="invite">${card}
+      <div class="invite-body after-episode">
+        ${ev.note ? `<div class="note" style="margin-top:0">${esc(ev.note)}</div>` : ""}
+        ${ev.hosts || ev.contact ? `<p class="small muted center" style="margin:12px 0 0">Hosted by ${esc(ev.hosts || "")}${ev.contact ? " · " + esc(ev.contact) : ""}</p>` : ""}
+        <div class="cal-links" style="justify-content:center">
+          <a class="btn ghost sm" href="${gcalLink(ev)}" target="_blank" rel="noopener">＋ Google Calendar</a>
+          <button class="btn ghost sm" id="ics">＋ Apple / Outlook</button>
+          ${ev.address ? `<a class="btn ghost sm" href="${mapsLink(ev.address)}" target="_blank" rel="noopener">📍 Directions</a>` : ""}
+        </div><div style="height:18px"></div>
+      </div>
+    </article>
+    <section class="panel" id="rsvp">${past ? `<h2>This party has happened</h2><p class="hint">Thanks for celebrating with us!</p>` : state.editing ? formHtml(dlPassed) : doneHtml()}</section>
+    ${state.guestList ? listHtml() : ""}
+    <div class="foot">${C.foot || "Made with 🎈 for our girls"}</div>`;
+    $("#ics").onclick = () => icsDownload(ev);
+    if (!past) state.editing ? wireForm() : ($("#change").onclick = () => { state.editing = true; render(); $("#rsvp").scrollIntoView({ behavior: "smooth" }); });
+    return;
+  }
   $("#app").innerHTML = `
     <article class="invite">
       <div class="invite-art" id="art">
@@ -55,7 +77,6 @@ function render() {
           ${ev.tagline ? `<div class="tagline">${esc(ev.tagline)}</div>` : ""}
         </div>
       </div>
-      ${ev.cover ? `<img class="cover" src="${esc(ev.cover)}" alt="">` : ""}
       <div class="invite-body">
         <div class="facts">
           <div class="fact"><div class="ic">${play ? "☀️" : "📅"}</div><div><div class="lbl">${C.when || "When"}</div><div class="val">${fmtDate(ev.date)}</div>

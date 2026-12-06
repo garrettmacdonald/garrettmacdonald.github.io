@@ -17,7 +17,7 @@ async function remote(action, data) {
 }
 
 /* ---------------- demo backend (localStorage) ---------------- */
-const DKEY = "party-demo-v3";
+const DKEY = "party-demo-v4";
 function tok(n = 10) { const a = "abcdefghjkmnpqrstuvwxyz23456789"; let s = ""; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function demoSeed() {
   const d = new Date(); d.setDate(d.getDate() + 40); while (d.getDay() !== 6) d.setDate(d.getDate() + 1);
@@ -31,7 +31,9 @@ function demoSeed() {
       demo: {
         id: "demo", hostKey: "demo",
         event: {
-          title: "Let's Play! A Bluey Birthday", honoree: "Big Sister", tagline: "Big sister turns 3 and our little Care Bear turns 1!", theme: "playtime", cover: "",
+          title: "Big Sis & Care Bear's Birthday", honoree: "Big Sister", tagline: "Big sister turns 3 and our little Care Bear turns 1!", theme: "playtime", cover: "",
+          layout: "episode", episode: "The Birthday Party", schedule: "Play 10–11 · Cake 11–12",
+          kids: [{ name: "Big Sis", age: 3, color: "blue", art: "party" }, { name: "Care Bear", age: 1, color: "pink", art: "carebear" }],
           date, start: "10:00", end: "12:00", tz: "America/New_York", locationName: "Our house", address: "123 Example Lane, Anytown, USA",
           note: "Come play a game of Keepy Uppy with us! Dress as your favorite Bluey character (or bring your favorite Care Bear).\n\nPizza, cake and lots of balloons. Siblings welcome. No gifts needed, your company is the present.",
           deadline: dl.toISOString().slice(0, 10), hosts: "Mom & Dad", contact: "", showGuestList: true, openLink: true, askKids: true,
@@ -105,7 +107,7 @@ async function demo(action, d) {
     }
     case "hostGet":
       if (!isHost) throw new Error("Host key not recognized.");
-      return out({ id: ev.id, event: ev.event, guests: ev.guests, log: ev.log, counts: counts(ev.guests), outbox: ev.outbox || { queued: 0, sent: 0, failed: 0 } });
+      return out({ id: ev.id, who: "Demo host", event: ev.event, guests: ev.guests, log: ev.log, counts: counts(ev.guests), outbox: ev.outbox || { queued: 0, sent: 0, failed: 0 } });
     case "hostSaveEvent":
       if (!isHost) throw new Error("Host key not recognized.");
       ev.event = { ...ev.event, ...d.event }; return out({ event: ev.event });

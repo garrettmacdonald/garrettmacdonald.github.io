@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Party host dashboard</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Party">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%237cc6f2'/><text x='50' y='70' font-size='60' text-anchor='middle'>🎈</text></svg>">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,7 +36,7 @@ function render() {
   applyTheme(ev);
   $("#app").innerHTML = `
     <div class="topbar">
-      <div><h1>${esc(ev.title)}</h1><div class="muted">${fmtDate(ev.date)} · ${fmtTime(ev.start)}${ev.end ? "–" + fmtTime(ev.end) : ""}${ev.deadline ? ` · RSVP by ${fmtShort(ev.deadline)}` : ""}</div></div>
+      <div>${S.who ? `<div class="whoami">Hi ${esc(S.who)} 👋</div>` : ""}<h1>${esc(ev.title)}</h1><div class="muted">${fmtDate(ev.date)} · ${fmtTime(ev.start)}${ev.end ? "–" + fmtTime(ev.end) : ""}${ev.deadline ? ` · RSVP by ${fmtShort(ev.deadline)}` : ""}</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn ghost" href="${guestLink(S.id)}" target="_blank">Preview invite</a>
         <button class="btn" id="refresh">↻ Refresh</button>
@@ -59,21 +63,21 @@ function guestsTab() {
   const rows = S.guests.filter(x => S.filter === "all" || x.status === S.filter);
   return `
     <div class="filters">${["all", "yes", "maybe", "no", "pending"].map(f => `<button class="btn sm ${S.filter === f ? "" : "ghost"}" data-f="${f}">${f === "pending" ? "no reply" : f} (${f === "all" ? S.guests.length : S.counts[f]})</button>`).join("")}</div>
-    <div class="scroll-x"><table>
+    <div class="scroll-x"><table class="gt">
       <tr><th>Guest</th><th>RSVP</th><th>Party</th><th class="hide-sm">Opened</th><th class="hide-sm">Note</th><th>Invite link</th><th></th></tr>
       ${rows.map(x => `<tr>
-        <td><b>${esc(x.name)}</b><div class="small muted">${esc(x.email || "")}${x.email && x.phone ? " · " : ""}${esc(x.phone || "")}${x.source === "link" ? " · via open link" : ""}</div>
+        <td class="c-name"><b>${esc(x.name)}</b><div class="small muted">${esc(x.email || "")}${x.email && x.phone ? " · " : ""}${esc(x.phone || "")}${x.source === "link" ? " · via open link" : ""}</div>
           <div class="small">${channels(x).map(c => c === "text" ? "💬 text" : "✉️ email").join(" + ")}${x.pref ? "" : ` <span class="muted">(auto)</span>`}</div></td>
-        <td><span class="pill ${x.status}">${x.status === "pending" ? "no reply" : x.status}</span><div class="small muted">${x.respondedAt ? ago(x.respondedAt) : ""}</div></td>
-        <td>${x.status === "yes" || x.status === "maybe" ? `${x.adults}A${x.kids ? " + " + x.kids + "K" : ""}` : "—"}</td>
+        <td class="c-rsvp"><span class="pill ${x.status}">${x.status === "pending" ? "no reply" : x.status}</span><div class="small muted">${x.respondedAt ? ago(x.respondedAt) : x.openedAt ? "👀 opened" : ""}</div></td>
+        <td class="c-party">${x.status === "yes" || x.status === "maybe" ? `${x.adults} adult${x.adults === 1 ? "" : "s"}${x.kids ? ", " + x.kids + " kid" + (x.kids === 1 ? "" : "s") : ""}` : ""}</td>
         <td class="hide-sm">${x.openedAt ? "👀 " + ago(x.openedAt) : `<span class="muted">${x.invitedAt ? "not yet" : "not sent"}</span>`}</td>
-        <td class="hide-sm small" style="max-width:220px">${esc(x.note || "")}</td>
-        <td><div class="acts">
+        <td class="hide-sm small c-note" style="max-width:220px">${esc(x.note || "")}</td>
+        <td class="c-acts"><div class="acts">
           <button class="btn ghost sm" data-copy="${x.token}">Copy</button>
           ${x.phone ? `<a class="btn ghost sm" href="${smsHref(x)}">Text</a>` : ""}
           ${x.email ? `<button class="btn ghost sm" data-mail="${x.token}">Email</button>` : ""}
         </div></td>
-        <td><div class="acts"><button class="btn ghost sm" data-edit="${x.token}">Edit</button><button class="btn danger sm" data-del="${x.token}">✕</button></div></td>
+        <td class="c-edit"><div class="acts"><button class="btn ghost sm" data-edit="${x.token}">Edit</button><button class="btn danger sm" data-del="${x.token}">✕</button></div></td>
       </tr>`).join("") || `<tr><td colspan="7" class="muted">No guests here yet.</td></tr>`}
     </table></div>
     <div class="grid2" style="margin-top:24px">
@@ -200,9 +204,18 @@ function eventTab() {
     <div class="row">${f("start", "Starts", "time")}${f("end", "Ends", "time")}</div>
     ${f("locationName", "Place name")}${f("address", "Address")}
   </div><div>
+    <div class="field"><label for="layout">Invite style</label><select id="layout">
+      ${[["episode", "Episode card (two birthday girls)"], ["banner", "Sky banner"]].map(([v, l]) => `<option value="${v}" ${(ev.layout || "banner") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+    ${f("episode", "“This episode is called…”")}${f("schedule", "Schedule line (e.g. Play 10–11 · Cake 11–12)")}
+    ${(ev.kids && ev.kids.length ? ev.kids : [{}, {}]).map((k, i) => `<div class="row">
+      <div class="field"><label>Birthday girl ${i + 1}</label><input type="text" id="kid${i}-name" value="${esc(k.name || "")}"></div>
+      <div class="row" style="gap:6px"><div class="field"><label>Age</label><input type="number" min="0" id="kid${i}-age" value="${esc(k.age ?? "")}"></div>
+      <div class="field"><label>Color / art</label><select id="kid${i}-style">${[["blue|party", "Blue · party hat"], ["orange|party", "Orange · party hat"], ["pink|carebear", "Pink · rainbow heart"], ["purple|carebear", "Purple · rainbow heart"]]
+        .map(([v, l]) => `<option value="${v}" ${v === (k.color + "|" + k.art) ? "selected" : ""}>${l}</option>`).join("")}</select></div></div></div>`).join("")}
     <div class="field"><label for="theme">Theme</label><select id="theme">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}" ${(ev.theme || "classic") === k ? "selected" : ""}>${t.name}</option>`).join("")}</select></div>
     ${f("cover", "Cover image URL (optional: a printable you bought, or a photo of the girls)", "url")}
     ${f("hosts", "Hosted by")}${f("contact", "Contact line (e.g. text 860-…)")}
+    <div class="field"><label for="notify">Email RSVP alerts to (comma-separated)</label><input type="text" id="notify" value="${esc((ev.notify || []).join(", "))}"></div>
     <div class="field"><label for="note">Note to guests</label><textarea id="note" rows="5">${esc(ev.note || "")}</textarea></div>
     <label class="toggle"><input type="checkbox" id="showGuestList" ${ev.showGuestList ? "checked" : ""}> Guests can see who's coming</label>
     <label class="toggle"><input type="checkbox" id="openLink" ${ev.openLink ? "checked" : ""}> Anyone with the open link can RSVP</label>
@@ -212,7 +225,10 @@ function eventTab() {
 }
 function wireEvent() {
   $("#saveev").onclick = async () => {
-    const event = {}; ["title", "tagline", "date", "deadline", "start", "end", "locationName", "address", "hosts", "contact", "note", "theme", "cover"].forEach(k => event[k] = $("#" + k).value.trim());
+    const event = {}; ["title", "tagline", "date", "deadline", "start", "end", "locationName", "address", "hosts", "contact", "note", "theme", "cover", "layout", "episode", "schedule"].forEach(k => event[k] = $("#" + k).value.trim());
+    event.notify = $("#notify").value.split(",").map(s => s.trim()).filter(Boolean);
+    event.kids = $$("[id$='-name']").map((el, i) => { const [color, art] = $(`#kid${i}-style`).value.split("|");
+      return { name: el.value.trim(), age: +$(`#kid${i}-age`).value || 0, color, art }; }).filter(k => k.name);
     ["showGuestList", "openLink", "askKids"].forEach(k => event[k] = $("#" + k).checked);
     await api("hostSaveEvent", { e: E, k: K, event }); toast("Saved"); refresh();
   };
