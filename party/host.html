@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Party host dashboard</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap wide" id="app"><div class="skeleton"></div></div>
+<script src="app.js"></script>
+<script>
+const E = qs.get("e") || (DEMO ? "demo" : "");
+const K = qs.get("k") || (DEMO ? "demo" : "");
+let S = { tab: "guests", filter: "all" };
+
+async function load() {
+  try { Object.assign(S, await api("hostGet", { e: E, k: K })); render(); }
+  catch (err) { $("#app").innerHTML = `<div class="panel center"><h2>Can't open the dashboard</h2><p class="muted">${esc(err.message)}</p></div>`; }
+}
+const refresh = async () => { Object.assign(S, await api("hostGet", { e: E, k: K })); render(); };
+
+function render() {
+  const ev = S.event, c = S.counts;
+  document.title = "Host: " + ev.title;
+  $("#app").innerHTML = `
+    <div class="topbar">
+      <div><h1>${esc(ev.title)}</h1><div class="muted">${fmtDate(ev.date)} · ${fmtTime(ev.start)}${ev.end ? "–" + fmtTime(ev.end) : ""}${ev.deadline ? ` · RSVP by ${fmtShort(ev.deadline)}` : ""}</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn ghost" href="${guestLink(S.id)}" target="_blank">Preview invite</a>
+        <button class="btn" id="refresh">↻ Refresh</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n">${c.yes}</div><div class="l">Yes</div><div class="s">${c.adults} adults · ${c.kids} kids</div></div>
+      <div class="stat"><div class="n">${c.maybe}</div><div class="l">Maybe</div></div>
+      <div class="stat"><div class="n">${c.no}</div><div class="l">No</div></div>
+      <div class="stat"><div class="n">${c.pending}</div><div class="l">No reply</div></div>
+      <div class="stat"><div class="n">${c.opened}/${c.total}</div><div class="l">Opened</div></div>
+      <div class="stat"><div class="n">${c.adults + c.kids}</div><div class="l">Headcount</div></div>
+    </div>
+    <div class="tabs">${[["guests", "Guests"], ["send", "Message & remind"], ["share", "Share link"], ["event", "Edit details"], ["log", "Activity"]]
+      .map(([k, t]) => `<button class="tab ${S.tab === k ? "on" : ""}" data-t="${k}">${t}</button>`).join("")}</div>
+    <section class="panel" id="body">${({ guests: guestsTab, send: sendTab, share: shareTab, event: eventTab, log: logTab })[S.tab]()}</section>`;
+  $("#refresh").onclick = refresh;
+  $$(".tab").forEach(b => b.onclick = () => { S.tab = b.dataset.t; render(); });
+  ({ guests: wireGuests, send: wireSend, share: wireShare, event: wireEvent, log: () => {} })[S.tab]();
+}
+
+/* ---------- guests ---------- */
+function guestsTab() {
+  const rows = S.guests.filter(x => S.filter === "all" || x.status === S.filter);
+  return `
+    <div class="filters">${["all", "yes", "maybe", "no", "pending"].map(f => `<button class="btn sm ${S.filter === f ? "" : "ghost"}" data-f="${f}">${f === "pending" ? "no reply" : f} (${f === "all" ? S.guests.length : S.counts[f]})</button>`).join("")}</div>
+    <div class="scroll-x"><table>
+      <tr><th>Guest</th><th>RSVP</th><th>Party</th><th class="hide-sm">Opened</th><th class="hide-sm">Note</th><th>Invite link</th><th></th></tr>
+      ${rows.map(x => `<tr>
+        <td><b>${esc(x.name)}</b><div class="small muted">${esc(x.email || "")}${x.email && x.phone ? " · " : ""}${esc(x.phone || "")}${x.source === "link" ? " · via open link" : ""}</div></td>
+        <td><span class="pill ${x.status}">${x.status === "pending" ? "no reply" : x.status}</span><div class="small muted">${x.respondedAt ? ago(x.respondedAt) : ""}</div></td>
+        <td>${x.status === "yes" || x.status === "maybe" ? `${x.adults}A${x.kids ? " + " + x.kids + "K" : ""}` : "—"}</td>
+        <td class="hide-sm">${x.openedAt ? "👀 " + ago(x.openedAt) : `<span class="muted">${x.invitedAt ? "not yet" : "not sent"}</span>`}</td>
+        <td class="hide-sm small" style="max-width:220px">${esc(x.note || "")}</td>
+        <td><div class="acts">
+          <button class="btn ghost sm" data-copy="${x.token}">Copy</button>
+          ${x.phone ? `<a class="btn ghost sm" href="${smsHref(x)}">Text</a>` : ""}
+          ${x.email ? `<button class="btn ghost sm" data-mail="${x.token}">Email</button>` : ""}
+        </div></td>
+        <td><div class="acts"><button class="btn ghost sm" data-edit="${x.token}">Edit</button><button class="btn danger sm" data-del="${x.token}">✕</button></div></td>
+      </tr>`).join("") || `<tr><td colspan="7" class="muted">No guests here yet.</td></tr>`}
+    </table></div>
+    <div class="grid2" style="margin-top:24px">
+      <div><h2>Add guests</h2><p class="hint">One per line: <b>Name, email, phone</b> (email and phone optional). Each gets a personal RSVP link.</p>
+        <textarea id="add" rows="5" placeholder="The Smith family, smith@example.com, 860-555-0100&#10;Grandma & Grandpa, , 860-555-0199"></textarea>
+        <button class="btn" id="addbtn" style="margin-top:10px">Add to guest list</button></div>
+      <div><h2>Text invites from your phone</h2><p class="hint">Tap <b>Text</b> next to a guest on your iPhone: it opens Messages with the invite and their personal link filled in. Guests with an email can get it by email from the Message tab.</p></div>
+    </div>`;
+}
+function invitationText(x) { const ev = S.event; return `${x.name ? "Hi " + x.name.split(/[ ,&]/)[0] + "! " : ""}You're invited to ${ev.title} on ${fmtShort(ev.date)} at ${fmtTime(ev.start)}. Details + RSVP: ${guestLink(S.id, x.token)}`; }
+function smsHref(x) { return `sms:${x.phone.replace(/[^\d+]/g, "")}${/iPhone|iPad|Mac/.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(invitationText(x))}`; }
+function wireGuests() {
+  $$("[data-f]").forEach(b => b.onclick = () => { S.filter = b.dataset.f; render(); });
+  $$("[data-copy]").forEach(b => b.onclick = () => copy(guestLink(S.id, b.dataset.copy)));
+  $$("[data-mail]").forEach(b => b.onclick = () => { S.tab = "send"; S.sendTo = [b.dataset.mail]; S.tpl = "invite"; render(); });
+  $$("[data-del]").forEach(b => b.onclick = async () => { const x = S.guests.find(g => g.token === b.dataset.del); if (!confirm(`Remove ${x.name} from the guest list?`)) return; await api("hostDeleteGuest", { e: E, k: K, token: x.token }); refresh(); });
+  $$("[data-edit]").forEach(b => b.onclick = async () => {
+    const x = S.guests.find(g => g.token === b.dataset.edit);
+    const v = prompt("Name, email, phone, status (yes/maybe/no/pending), adults, kids", [x.name, x.email, x.phone, x.status, x.adults, x.kids].join(", "));
+    if (!v) return; const [name, email, phone, status, adults, kids] = v.split(",").map(s => s.trim());
+    await api("hostUpdateGuest", { e: E, k: K, token: x.token, patch: { name, email, phone, status: ["yes", "maybe", "no", "pending"].includes(status) ? status : x.status, adults: +adults || 0, kids: +kids || 0 } });
+    refresh();
+  });
+  $("#addbtn").onclick = async () => {
+    const guests = $("#add").value.split("\n").map(l => l.split(",").map(s => s.trim())).filter(p => p[0]).map(([name, email, phone]) => ({ name, email: email || "", phone: phone || "" }));
+    if (!guests.length) return;
+    await api("hostAddGuests", { e: E, k: K, guests }); toast(`Added ${guests.length}`); refresh();
+  };
+}
+
+/* ---------- send ---------- */
+const TPL = {
+  invite: { to: "pending", subject: () => `You're invited: ${S.event.title}`, body: () => `We'd love for you to come celebrate with us!\n\n${fmtDate(S.event.date)}, ${fmtTime(S.event.start)}${S.event.end ? "–" + fmtTime(S.event.end) : ""}\n\nTap the button below for details and to RSVP${S.event.deadline ? " by " + fmtShort(S.event.deadline) : ""}.` },
+  reminder: { to: "attending", subject: () => `Reminder: ${S.event.title} is coming up`, body: () => `Just a reminder: ${S.event.title} is ${fmtDate(S.event.date)} at ${fmtTime(S.event.start)}${S.event.address ? "\n\n" + S.event.address : ""}.\n\nSee you there!` },
+  nudge: { to: "pending", subject: () => `Can you make it? ${S.event.title}`, body: () => `We haven't heard from you yet, and we'd love to know if you can make it${S.event.deadline ? " (RSVP by " + fmtShort(S.event.deadline) + ")" : ""}. It only takes a tap.` },
+  message: { to: "attending", subject: () => `Update: ${S.event.title}`, body: () => `` },
+};
+function sendTab() {
+  const t = S.tpl || "reminder", T = TPL[t], to = S.sendTo || T.to, a = S.event.auto || {};
+  const sent = S.event.sent || {};
+  return `<div class="grid2"><div>
+    <h2>Send an email</h2><p class="hint">Each guest gets the message plus a button to their personal RSVP page. Goes out from the hosts' Gmail.</p>
+    <div class="filters">${Object.keys(TPL).map(k => `<button class="btn sm ${k === t ? "" : "ghost"}" data-tpl="${k}">${{ invite: "Invitation", reminder: "Reminder", nudge: "Nudge non-responders", message: "Custom message" }[k]}</button>`).join("")}</div>
+    <div class="field"><label>To</label>
+      ${Array.isArray(to) ? `<div class="chip">${esc(S.guests.filter(g => to.includes(g.token)).map(g => g.name).join(", "))}</div> <a href="#" id="clearto" class="small">change</a>` :
+      `<select id="to">${[["all", "Everyone"], ["attending", "Yes + Maybe"], ["yes", "Yes"], ["maybe", "Maybe"], ["pending", "No reply yet"], ["no", "Said no"]].map(([v, l]) => `<option value="${v}" ${v === to ? "selected" : ""}>${l} (${audience(S.guests, v).filter(g => g.email).length} with email)</option>`).join("")}</select>`}
+    </div>
+    <div class="field"><label>Subject</label><input type="text" id="subj" value="${esc(T.subject())}"></div>
+    <div class="field"><label>Message</label><textarea id="msg" rows="7">${esc(T.body())}</textarea></div>
+    <button class="btn" id="sendbtn" style="margin-top:12px">Send email</button>
+  </div><div>
+    <h2>Automatic reminders</h2><p class="hint">Checked every hour. Each goes out once, by email, to guests who left an address.</p>
+    <label class="toggle"><input type="checkbox" id="auto-on" ${a.on ? "checked" : ""}> Send reminders automatically</label>
+    <div class="row">
+      <div class="field"><label>Nudge non-responders (days before RSVP date)</label><input type="number" id="nudgeDays" min="0" value="${a.nudgeDays ?? 3}"></div>
+      <div class="field"><label>1st reminder to Yes/Maybe (days before)</label><input type="number" id="r1Days" min="0" value="${a.r1Days ?? 7}"></div>
+    </div>
+    <div class="row"><div class="field"><label>2nd reminder (days before)</label><input type="number" id="r2Days" min="0" value="${a.r2Days ?? 1}"></div><div></div></div>
+    <p class="small muted">Sent so far: nudge ${sent.nudge ? "✅ " + ago(sent.nudge) : "—"} · 1st ${sent.r1 ? "✅ " + ago(sent.r1) : "—"} · 2nd ${sent.r2 ? "✅ " + ago(sent.r2) : "—"}</p>
+    <button class="btn mint" id="saveauto" style="margin-top:6px">Save reminder settings</button>
+    <h2 style="margin-top:26px">Text reminders</h2><p class="hint">Texts come from your own phone (no paid SMS service). Use the Text buttons on the Guests tab.</p>
+  </div></div>`;
+}
+function wireSend() {
+  $$("[data-tpl]").forEach(b => b.onclick = () => { S.tpl = b.dataset.tpl; S.sendTo = null; render(); });
+  if ($("#clearto")) $("#clearto").onclick = (e) => { e.preventDefault(); S.sendTo = null; render(); };
+  $("#sendbtn").onclick = async () => {
+    const to = S.sendTo || $("#to").value;
+    const n = audience(S.guests, to).filter(g => g.email).length;
+    if (!n) return toast("Nobody in that group has an email");
+    if (!confirm(`Email ${n} guest${n > 1 ? "s" : ""}?`)) return;
+    $("#sendbtn").disabled = true;
+    try { const r = await api("hostSend", { e: E, k: K, kind: S.tpl || "reminder", to, subject: $("#subj").value, body: $("#msg").value });
+      toast(`Sent to ${r.sent}${r.skippedNoEmail ? ` (${r.skippedNoEmail} without email skipped)` : ""}`); S.sendTo = null; refresh(); }
+    catch (err) { toast(err.message); $("#sendbtn").disabled = false; }
+  };
+  $("#saveauto").onclick = async () => {
+    await api("hostSaveEvent", { e: E, k: K, event: { auto: { on: $("#auto-on").checked, nudgeDays: +$("#nudgeDays").value, r1Days: +$("#r1Days").value, r2Days: +$("#r2Days").value } } });
+    toast("Saved"); refresh();
+  };
+}
+
+/* ---------- share ---------- */
+function shareTab() {
+  const open = guestLink(S.id);
+  return `<h2>Share one link</h2>
+    <p class="hint">${S.event.openLink ? "Anyone with this link can RSVP: post it in a group text and each person types their name. Personal links (Guests tab) are better when you know who's invited, because they show who opened it." : "The open link is turned off: guests need a personal link. Turn it on under Edit details."}</p>
+    <div class="copybox"><input type="text" readonly value="${esc(open)}"><button class="btn sm" id="copyopen">Copy</button></div>
+    <p class="small muted" style="margin-top:20px">Your host dashboard link (keep it private, it's the key to edit):</p>
+    <div class="copybox"><input type="text" readonly value="${esc(location.href)}"><button class="btn ghost sm" id="copyhost">Copy</button></div>`;
+}
+function wireShare() { $("#copyopen").onclick = () => copy(guestLink(S.id)); $("#copyhost").onclick = () => copy(location.href); }
+
+/* ---------- event ---------- */
+function eventTab() {
+  const ev = S.event, f = (id, label, type = "text", extra = "") => `<div class="field"><label for="${id}">${label}</label><input type="${type}" id="${id}" value="${esc(ev[id] || "")}" ${extra}></div>`;
+  return `<div class="grid2"><div>
+    ${f("title", "Title")}${f("tagline", "Tagline")}
+    <div class="row">${f("date", "Date", "date")}${f("deadline", "RSVP by", "date")}</div>
+    <div class="row">${f("start", "Starts", "time")}${f("end", "Ends", "time")}</div>
+    ${f("locationName", "Place name")}${f("address", "Address")}
+  </div><div>
+    ${f("hosts", "Hosted by")}${f("contact", "Contact line (e.g. text 860-…)")}
+    <div class="field"><label for="note">Note to guests</label><textarea id="note" rows="5">${esc(ev.note || "")}</textarea></div>
+    <label class="toggle"><input type="checkbox" id="showGuestList" ${ev.showGuestList ? "checked" : ""}> Guests can see who's coming</label>
+    <label class="toggle"><input type="checkbox" id="openLink" ${ev.openLink ? "checked" : ""}> Anyone with the open link can RSVP</label>
+    <label class="toggle"><input type="checkbox" id="askKids" ${ev.askKids ? "checked" : ""}> Ask how many kids are coming</label>
+    <button class="btn" id="saveev" style="margin-top:16px">Save details</button>
+  </div></div>`;
+}
+function wireEvent() {
+  $("#saveev").onclick = async () => {
+    const event = {}; ["title", "tagline", "date", "deadline", "start", "end", "locationName", "address", "hosts", "contact", "note"].forEach(k => event[k] = $("#" + k).value.trim());
+    ["showGuestList", "openLink", "askKids"].forEach(k => event[k] = $("#" + k).checked);
+    await api("hostSaveEvent", { e: E, k: K, event }); toast("Saved"); refresh();
+  };
+}
+
+/* ---------- log ---------- */
+function logTab() {
+  return `<h2>Activity</h2>${(S.log || []).slice(0, 100).map(l => `<div class="logline"><span class="muted">${ago(l.t)}</span> · <b>${esc(l.kind)}</b>${l.n != null ? ` → ${l.n}` : ""} · ${esc(l.subject || "")}</div>`).join("") || `<p class="muted">Nothing yet.</p>`}`;
+}
+
+demoBanner();
+load();
+</script>
+</body>
+</html>

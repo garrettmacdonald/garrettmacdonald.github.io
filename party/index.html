@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You're invited!</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f06d9b">
+<meta property="og:title" content="You're invited! 🎈">
+<meta property="og:description" content="Tap to see the details and RSVP.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap" id="app"><div class="skeleton"></div></div>
+<script src="app.js"></script>
+<script>
+const E = qs.get("e") || (DEMO ? "demo" : "");
+const G = qs.get("g") || localStorage.getItem("party-guest-" + E) || "";
+let state = { event: null, guest: null, guestList: null, counts: null, editing: false, choice: null };
+
+async function load() {
+  demoBanner();
+  if (!E) return fail("This page needs an invitation link. Check the text or email from the host.");
+  try {
+    const r = await api("getInvite", { e: E, g: G });
+    Object.assign(state, r);
+    if (r.event && r.event.title) document.title = r.event.title;
+    state.editing = !state.guest || !state.guest.status || state.guest.status === "pending";
+    render();
+  } catch (err) {
+    if (G && !qs.get("g")) { localStorage.removeItem("party-guest-" + E); location.reload(); return; }
+    fail(err.message);
+  }
+}
+function fail(msg) { $("#app").innerHTML = `<div class="panel center"><div style="font-size:40px">🎈</div><h2>Hmm.</h2><p class="muted">${esc(msg)}</p></div>`; }
+
+function render() {
+  const ev = state.event, g = state.guest;
+  const past = new Date(ev.date + "T23:59") < new Date();
+  const dlPassed = ev.deadline && new Date(ev.deadline + "T23:59") < new Date();
+  $("#app").innerHTML = `
+    <article class="invite">
+      <div class="invite-art" id="art">
+        <div class="kicker">${g && g.name ? "Dear " + esc(g.name) + ", you're invited" : "You're invited"}</div>
+        <h1>${esc(ev.title)}</h1>
+        ${ev.tagline ? `<div class="tagline">${esc(ev.tagline)}</div>` : ""}
+      </div>
+      <div class="invite-body">
+        <div class="facts">
+          <div class="fact"><div class="ic">📅</div><div><div class="lbl">When</div><div class="val">${fmtDate(ev.date)}</div>
+            <div class="sub">${fmtTime(ev.start)}${ev.end ? " – " + fmtTime(ev.end) : ""}</div></div></div>
+          ${ev.locationName || ev.address ? `<div class="fact"><div class="ic">📍</div><div><div class="lbl">Where</div><div class="val">${esc(ev.locationName || "")}</div>
+            ${ev.address ? `<div class="sub"><a href="${mapsLink(ev.address)}" target="_blank" rel="noopener">${esc(ev.address)}</a></div>` : ""}</div></div>` : ""}
+          ${ev.hosts ? `<div class="fact"><div class="ic">💌</div><div><div class="lbl">Hosted by</div><div class="val">${esc(ev.hosts)}</div>
+            ${ev.contact ? `<div class="sub">${esc(ev.contact)}</div>` : ""}</div></div>` : ""}
+        </div>
+        ${ev.note ? `<div class="note">${esc(ev.note)}</div>` : ""}
+        <div class="cal-links">
+          <a class="btn ghost sm" href="${gcalLink(ev)}" target="_blank" rel="noopener">＋ Google Calendar</a>
+          <button class="btn ghost sm" id="ics">＋ Apple / Outlook</button>
+        </div>
+        <div style="height:18px"></div>
+      </div>
+    </article>
+    <section class="panel" id="rsvp">${past ? `<h2>This party has happened</h2><p class="hint">Thanks for celebrating with us!</p>` : state.editing ? formHtml(dlPassed) : doneHtml()}</section>
+    ${state.guestList ? listHtml() : ""}
+    <div class="foot">Made with 🎈 for our girls</div>`;
+  confetti($("#art"));
+  $("#ics").onclick = () => icsDownload(ev);
+  if (!past) state.editing ? wireForm() : ($("#change").onclick = () => { state.editing = true; render(); $("#rsvp").scrollIntoView({ behavior: "smooth" }); });
+}
+
+function formHtml(dlPassed) {
+  const ev = state.event, g = state.guest || {};
+  const st = state.choice || (g.status && g.status !== "pending" ? g.status : null);
+  const needsName = !state.guest;
+  return `
+    <h2>Will you be there?</h2>
+    <p class="hint">${ev.deadline ? (dlPassed ? "The RSVP date has passed, but let us know anyway!" : "Please reply by " + fmtShort(ev.deadline) + ".") : "Let us know so we plan enough cake."}</p>
+    <div class="choices">
+      ${[["yes", "🎉", "Yes"], ["maybe", "🤔", "Maybe"], ["no", "😢", "Can't make it"]].map(([v, em, t]) =>
+        `<button class="choice ${st === v ? "on" : ""}" data-v="${v}" type="button"><span class="em">${em}</span><span class="t">${t}</span></button>`).join("")}
+    </div>
+    <form id="f">
+      ${needsName ? `<div class="field"><label for="name">Your name (or family name)</label><input type="text" id="name" required placeholder="The Smith family" value="${esc(g.name || "")}"></div>` : ""}
+      <div id="counts" style="display:${st === "yes" || st === "maybe" ? "block" : "none"}">
+        <div class="row" style="margin-top:14px">
+          <div class="field"><label>Adults</label>${stepper("adults", g.adults || (st ? 1 : 2))}</div>
+          ${ev.askKids ? `<div class="field"><label>Kids</label>${stepper("kids", g.kids || 0)}</div>` : ""}
+        </div>
+      </div>
+      <div class="field"><label for="note">Note to the hosts (optional)</label><textarea id="note" placeholder="Allergies, a birthday wish, anything!">${esc(g.note || "")}</textarea></div>
+      <div class="row">
+        <div class="field"><label for="email">Email for reminders</label><input type="email" id="email" placeholder="you@example.com" value="${esc(g.email || "")}"></div>
+        <div class="field"><label for="phone">Mobile (optional)</label><input type="tel" id="phone" placeholder="860-555-0100" value="${esc(g.phone || "")}"></div>
+      </div>
+      <button class="btn block" id="send" ${st ? "" : "disabled"}>Send RSVP</button>
+      <div class="err" id="err"></div>
+    </form>`;
+}
+function stepper(id, v) { return `<div class="stepper" data-id="${id}"><button type="button" data-d="-1">−</button><output id="${id}">${v}</output><button type="button" data-d="1">+</button></div>`; }
+
+function wireForm() {
+  $$(".choice").forEach(b => b.onclick = () => {
+    state.choice = b.dataset.v;
+    $$(".choice").forEach(x => x.classList.toggle("on", x === b));
+    $("#counts").style.display = state.choice === "no" ? "none" : "block";
+    $("#send").disabled = false;
+  });
+  $$(".stepper button").forEach(b => b.onclick = () => { const o = b.parentElement.querySelector("output"); o.value = o.textContent = Math.max(0, Math.min(20, +o.textContent + +b.dataset.d)); });
+  $("#f").onsubmit = async (e) => {
+    e.preventDefault();
+    const st = state.choice || state.guest?.status;
+    const name = $("#name") ? $("#name").value.trim() : state.guest.name;
+    if (!name) return ($("#err").textContent = "Please add your name.");
+    $("#send").disabled = true; $("#send").textContent = "Sending…";
+    try {
+      const r = await api("rsvp", { e: E, g: state.guest?.token || "", name, status: st,
+        adults: st === "no" ? 0 : +($("#adults")?.textContent || 0), kids: st === "no" ? 0 : +($("#kids")?.textContent || 0),
+        note: $("#note").value.trim(), email: $("#email").value.trim(), phone: $("#phone").value.trim() });
+      state.guest = r.guest; state.editing = false; state.choice = null;
+      localStorage.setItem("party-guest-" + E, r.guest.token);
+      const fresh = await api("getInvite", { e: E, g: r.guest.token }); Object.assign(state, fresh); state.editing = false;
+      render(); $("#rsvp").scrollIntoView({ behavior: "smooth" });
+    } catch (err) { $("#err").textContent = err.message; $("#send").disabled = false; $("#send").textContent = "Send RSVP"; }
+  };
+}
+
+function doneHtml() {
+  const g = state.guest, ev = state.event;
+  const msg = { yes: ["🎉", "You're in!", `We can't wait to see you${g.adults + g.kids ? ` (${partyStr(g)})` : ""}.`],
+    maybe: ["🤞", "Fingers crossed", "Thanks for letting us know. Update anytime from this link."],
+    no: ["💛", "We'll miss you", "Thanks for letting us know."] }[g.status];
+  return `<div class="done"><div class="big">${msg[0]}</div><h2>${msg[1]}</h2><p class="muted">${msg[2]}</p>
+    ${g.email && g.status !== "no" ? `<p class="small muted">We'll send a reminder to ${esc(g.email)} before the party.</p>` : ""}
+    <button class="btn ghost" id="change">Change my RSVP</button>
+    <p class="small muted" style="margin-top:14px">Bookmark this page: it's your personal link.</p></div>`;
+}
+function partyStr(g) { const a = []; if (g.adults) a.push(g.adults + (g.adults === 1 ? " adult" : " adults")); if (g.kids) a.push(g.kids + (g.kids === 1 ? " kid" : " kids")); return a.join(", "); }
+
+function listHtml() {
+  const L = state.guestList, c = state.counts;
+  const yes = L.filter(x => x.status === "yes"), maybe = L.filter(x => x.status === "maybe");
+  return `<section class="panel"><h2>Who's coming</h2>
+    <p class="hint">${c.adults} adults${state.event.askKids ? ` and ${c.kids} kids` : ""} so far</p>
+    ${yes.length ? `<div class="gl-h">Yes (${yes.length})</div><div>${yes.map(x => `<span class="chip yes">${esc(x.name)}${x.adults + x.kids > 1 ? ` <span class="muted">+${x.adults + x.kids - 1}</span>` : ""}</span>`).join("")}</div>` : ""}
+    ${maybe.length ? `<div class="gl-h">Maybe (${maybe.length})</div><div>${maybe.map(x => `<span class="chip maybe">${esc(x.name)}</span>`).join("")}</div>` : ""}
+    ${!yes.length && !maybe.length ? `<p class="muted">Be the first to RSVP!</p>` : ""}
+  </section>`;
+}
+load();
+</script>
+</body>
+</html>
