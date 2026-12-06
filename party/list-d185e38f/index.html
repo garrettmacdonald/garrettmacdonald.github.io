@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Party guest list (draft)</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<style>
+  .hh { display: grid; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .hh-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .hh-name { font-weight: 600; }
+  .hh-note { font-size: 13px; color: var(--muted); }
+  .seg button { font-size: 13px; padding: 9px 4px; }
+  .seg button.on[data-v="invite"] { background: #dcf1ff; color: #1f5d8f; }
+  .seg button.on[data-v="maybe"] { background: #f1edff; color: #5a45b0; }
+  .seg button.on[data-v="skip"] { background: #f1e7ea; color: #8a6a74; }
+  .hh input[type=text] { padding: 8px 10px; font-size: 14px; }
+  .sec { font-family: var(--serif); font-weight: 700; font-size: 20px; margin: 22px 0 0; }
+  .sticky { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 30%); padding: 22px 0 14px; }
+  .count { text-align: center; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .addrow { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-top: 8px; }
+</style>
+</head>
+<body class="theme-playtime">
+<div class="wrap">
+  <div class="panel" style="margin-top:0">
+    <h2>🎈 Josie & Carrie's party: guest list</h2>
+    <p class="hint" style="margin-bottom:0"><b>Sat 1/23, 3–5 PM, at home.</b> This is a first draft from your "Josie presents" note (who came last year). For each family, tap <b>Invite</b>, <b>Maybe</b> or <b>Skip</b>, fix anything, and add Carrie's people at the bottom. Phone numbers are optional: add them if you have them handy, otherwise we'll pull them from your contacts later. When you're done, tap <b>Send my list to Garrett</b>. Your answers save on this phone, so you can come back to it.</p>
+  </div>
+  <div class="panel" id="list"></div>
+  <div class="panel">
+    <h2>Already have a list?</h2>
+    <p class="hint">Paste it here (from Notes, anything) and it gets sent along too. We'll merge them.</p>
+    <textarea id="paste" rows="5" placeholder="Paste your list…"></textarea>
+  </div>
+  <div class="sticky">
+    <div class="count" id="count"></div>
+    <button class="btn block" id="send" style="margin-top:0">Send my list to Garrett</button>
+    <p class="small muted center" id="sent" style="margin:8px 0 0"></p>
+  </div>
+</div>
+<script>
+// Names only on purpose (this page is on the public web, unlisted): no last names, numbers or emails.
+const DRAFT = [
+  { sec: "Came to Josie's 2nd (last year)" },
+  { id: "penny", name: "Tom, Teresa & Penny" },
+  { id: "jack-aa", name: "Alyssa, Anthony & Jack", note: "cruise friends" },
+  { id: "sabrina", name: "Sabrina (+ Abby?)" },
+  { id: "carter", name: "Justin, Nicole, Carter & Parker", note: "Carter's in Josie's class" },
+  { id: "mary", name: "Martin, Kelly & Mary" },
+  { id: "truman", name: "Warren, Ally, Jack & Truman" },
+  { id: "guthman", name: "Mike & Emily Guthman, Margot & Charlie", note: "neighbors" },
+  { id: "shayla", name: "Sidney, Felicia & Shayla" },
+  { id: "natalie", name: "Emily & Natalie" },
+  { id: "carlie", name: "Carlie" },
+  { id: "dedaj", name: "Edona, Lorenc, Liza & Sienna", note: "moved to Phoenix: probably skip?", def: "skip" },
+  { sec: "Family" },
+  { id: "pops", name: "Pops + Ellen" },
+  { id: "papa", name: "Papa (Steve) & Pat" },
+  { id: "barbara", name: "Your mom" },
+  { id: "meme", name: "Aunt Barbara & Meme" },
+  { id: "amie", name: "Amie & Curtis (+ the new baby)", note: "baby due ~12/19, so maybe a long trip" },
+  { sec: "Came to Josie's 1st, not her 2nd" },
+  { id: "christina", name: "Christina", def: "maybe" },
+  { id: "rosz", name: "Ros-z", def: "maybe" },
+  { id: "gretchen", name: "Gretchen & John", def: "maybe" },
+  { id: "tiffany", name: "Tiffany & Matt", def: "maybe" },
+  { id: "norbert", name: "Emily & Norbert", def: "maybe" },
+  { id: "edrachel", name: "Ed & Rachel", def: "maybe" },
+  { id: "rose", name: "Rose & Aubree", def: "maybe" },
+];
+const KEY = "party-list-emily-v1";
+let S = JSON.parse(localStorage.getItem(KEY) || "null") || { pick: {}, fix: {}, phone: {}, added: [], paste: "" };
+const save = () => { S.paste = document.getElementById("paste").value; localStorage.setItem(KEY, JSON.stringify(S)); count(); };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pick = r => S.pick[r.id] || r.def || "invite";
+
+function row(r) {
+  const v = pick(r);
+  return `<div class="hh" data-id="${r.id}">
+    <div class="hh-top"><div><div class="hh-name">${esc(S.fix[r.id] || r.name)}</div>${r.note ? `<div class="hh-note">${esc(r.note)}</div>` : ""}</div></div>
+    <div class="seg">${[["invite", "Invite"], ["maybe", "Maybe"], ["skip", "Skip"]].map(([k, l]) => `<button type="button" data-v="${k}" class="${v === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="row" style="margin-top:0"><input type="text" data-fix placeholder="Fix names (optional)" value="${esc(S.fix[r.id] || "")}"><input type="text" data-phone inputmode="tel" placeholder="Phone (optional)" value="${esc(S.phone[r.id] || "")}"></div>
+  </div>`;
+}
+function render() {
+  const el = document.getElementById("list");
+  el.innerHTML = DRAFT.map(r => r.sec ? `<div class="sec">${esc(r.sec)}</div>` : row(r)).join("") +
+    `<div class="sec">Add people (Carrie's friends, new classmates…)</div>
+     <div id="added">${S.added.map((a, i) => `<div class="addrow"><input type="text" value="${esc(a.name)}" data-an="${i}" placeholder="Family / names"><input type="text" inputmode="tel" value="${esc(a.phone)}" data-ap="${i}" placeholder="Phone (optional)"><button class="btn danger sm" data-del="${i}">✕</button></div>`).join("")}</div>
+     <button class="btn ghost" id="add" style="margin-top:10px">＋ Add a family</button>`;
+  el.querySelectorAll(".hh").forEach(h => {
+    const id = h.dataset.id;
+    h.querySelectorAll(".seg button").forEach(b => b.onclick = () => { S.pick[id] = b.dataset.v; save(); render(); });
+    h.querySelector("[data-fix]").oninput = e => { S.fix[id] = e.target.value; save(); };
+    h.querySelector("[data-phone]").oninput = e => { S.phone[id] = e.target.value; save(); };
+  });
+  el.querySelectorAll("[data-an]").forEach(i => i.oninput = () => { S.added[i.dataset.an].name = i.value; save(); });
+  el.querySelectorAll("[data-ap]").forEach(i => i.oninput = () => { S.added[i.dataset.ap].phone = i.value; save(); });
+  el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { S.added.splice(+b.dataset.del, 1); save(); render(); });
+  document.getElementById("add").onclick = () => { S.added.push({ name: "", phone: "" }); save(); render();
+    const ins = document.querySelectorAll("[data-an]"); ins[ins.length - 1].focus(); };
+  count();
+}
+function rows() { return DRAFT.filter(r => !r.sec); }
+function count() {
+  const n = rows().filter(r => pick(r) === "invite").length + S.added.filter(a => a.name.trim()).length;
+  const m = rows().filter(r => pick(r) === "maybe").length;
+  document.getElementById("count").textContent = `${n} families invited · ${m} maybe`;
+}
+function summary() {
+  const line = r => `- ${S.fix[r.id] || r.name}${S.phone[r.id] ? " · " + S.phone[r.id] : ""}`;
+  const grp = v => rows().filter(r => pick(r) === v).map(line);
+  const added = S.added.filter(a => a.name.trim()).map(a => `- ${a.name}${a.phone ? " · " + a.phone : ""}`);
+  const paste = document.getElementById("paste").value.trim();
+  return ["🎈 Party guest list from Emily", "", "INVITE:", ...grp("invite"), ...added, "", "MAYBE:", ...grp("maybe"), "", "SKIP:", ...grp("skip"),
+    ...(paste ? ["", "MY OWN LIST:", paste] : [])].join("\n");
+}
+document.getElementById("paste").value = S.paste || "";
+document.getElementById("paste").oninput = save;
+document.getElementById("send").onclick = async () => {
+  const text = summary();
+  try {
+    if (navigator.share) { await navigator.share({ text }); document.getElementById("sent").textContent = "Sent! Thank you 💙"; return; }
+  } catch (e) { if (e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text); document.getElementById("sent").textContent = "Copied. Paste it in a text to Garrett."; }
+  catch { location.href = "sms:?&body=" + encodeURIComponent(text); }
+};
+render();
+</script>
+</body>
+</html>
