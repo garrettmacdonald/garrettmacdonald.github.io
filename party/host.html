@@ -60,7 +60,8 @@ function guestsTab() {
     <div class="scroll-x"><table>
       <tr><th>Guest</th><th>RSVP</th><th>Party</th><th class="hide-sm">Opened</th><th class="hide-sm">Note</th><th>Invite link</th><th></th></tr>
       ${rows.map(x => `<tr>
-        <td><b>${esc(x.name)}</b><div class="small muted">${esc(x.email || "")}${x.email && x.phone ? " · " : ""}${esc(x.phone || "")}${x.source === "link" ? " · via open link" : ""}</div></td>
+        <td><b>${esc(x.name)}</b><div class="small muted">${esc(x.email || "")}${x.email && x.phone ? " · " : ""}${esc(x.phone || "")}${x.source === "link" ? " · via open link" : ""}</div>
+          <div class="small">${channels(x).map(c => c === "text" ? "💬 text" : "✉️ email").join(" + ")}${x.pref ? "" : ` <span class="muted">(auto)</span>`}</div></td>
         <td><span class="pill ${x.status}">${x.status === "pending" ? "no reply" : x.status}</span><div class="small muted">${x.respondedAt ? ago(x.respondedAt) : ""}</div></td>
         <td>${x.status === "yes" || x.status === "maybe" ? `${x.adults}A${x.kids ? " + " + x.kids + "K" : ""}` : "—"}</td>
         <td class="hide-sm">${x.openedAt ? "👀 " + ago(x.openedAt) : `<span class="muted">${x.invitedAt ? "not yet" : "not sent"}</span>`}</td>
@@ -74,10 +75,10 @@ function guestsTab() {
       </tr>`).join("") || `<tr><td colspan="7" class="muted">No guests here yet.</td></tr>`}
     </table></div>
     <div class="grid2" style="margin-top:24px">
-      <div><h2>Add guests</h2><p class="hint">One per line: <b>Name, email, phone</b> (email and phone optional). Each gets a personal RSVP link.</p>
+      <div><h2>Add guests</h2><p class="hint">One per line: <b>Name, email, phone</b> (email and phone optional). Each gets a personal RSVP link. Guests with a phone get texts by default; they can switch to email or both when they RSVP.</p>
         <textarea id="add" rows="5" placeholder="The Smith family, smith@example.com, 860-555-0100&#10;Grandma & Grandpa, , 860-555-0199"></textarea>
         <button class="btn" id="addbtn" style="margin-top:10px">Add to guest list</button></div>
-      <div><h2>Text invites from your phone</h2><p class="hint">Tap <b>Text</b> next to a guest on your iPhone: it opens Messages with the invite and their personal link filled in. Guests with an email can get it by email from the Message tab.</p></div>
+      <div><h2>Texts are free</h2><p class="hint">Texts go out from your own number through the Mac mini's Messages app (iMessage if they have it, otherwise regular SMS). Send them from the <b>Message &amp; remind</b> tab. The <b>Text</b> button next to a guest opens Messages on the phone you're holding with the invite filled in, if you'd rather send one yourself.</p></div>
     </div>`;
 }
 function invitationText(x) { const ev = S.event; return `${x.name ? "Hi " + x.name.split(/[ ,&]/)[0] + "! " : ""}You're invited to ${ev.title} on ${fmtShort(ev.date)} at ${fmtTime(ev.start)}. Details + RSVP: ${guestLink(S.id, x.token)}`; }
@@ -89,9 +90,10 @@ function wireGuests() {
   $$("[data-del]").forEach(b => b.onclick = async () => { const x = S.guests.find(g => g.token === b.dataset.del); if (!confirm(`Remove ${x.name} from the guest list?`)) return; await api("hostDeleteGuest", { e: E, k: K, token: x.token }); refresh(); });
   $$("[data-edit]").forEach(b => b.onclick = async () => {
     const x = S.guests.find(g => g.token === b.dataset.edit);
-    const v = prompt("Name, email, phone, status (yes/maybe/no/pending), adults, kids", [x.name, x.email, x.phone, x.status, x.adults, x.kids].join(", "));
-    if (!v) return; const [name, email, phone, status, adults, kids] = v.split(",").map(s => s.trim());
-    await api("hostUpdateGuest", { e: E, k: K, token: x.token, patch: { name, email, phone, status: ["yes", "maybe", "no", "pending"].includes(status) ? status : x.status, adults: +adults || 0, kids: +kids || 0 } });
+    const v = prompt("Name, email, phone, status (yes/maybe/no/pending), adults, kids, send by (email/text/both/auto)", [x.name, x.email, x.phone, x.status, x.adults, x.kids, x.pref || "auto"].join(", "));
+    if (!v) return; const [name, email, phone, status, adults, kids, pref] = v.split(",").map(s => s.trim());
+    await api("hostUpdateGuest", { e: E, k: K, token: x.token, patch: { name, email, phone, status: ["yes", "maybe", "no", "pending"].includes(status) ? status : x.status, adults: +adults || 0, kids: +kids || 0,
+      pref: ["email", "text", "both"].includes(pref) ? pref : "" } });
     refresh();
   });
   $("#addbtn").onclick = async () => {
@@ -112,18 +114,25 @@ function sendTab() {
   const t = S.tpl || "reminder", T = TPL[t], to = S.sendTo || T.to, a = S.event.auto || {};
   const sent = S.event.sent || {};
   return `<div class="grid2"><div>
-    <h2>Send an email</h2><p class="hint">Each guest gets the message plus a button to their personal RSVP page. Goes out from the hosts' Gmail.</p>
+    <h2>Send a message</h2><p class="hint">Each guest gets the message plus their personal RSVP link. Emails come from your Gmail; texts come from your phone number through the Mac mini.</p>
     <div class="filters">${Object.keys(TPL).map(k => `<button class="btn sm ${k === t ? "" : "ghost"}" data-tpl="${k}">${{ invite: "Invitation", reminder: "Reminder", nudge: "Nudge non-responders", message: "Custom message" }[k]}</button>`).join("")}</div>
     <div class="field"><label>To</label>
       ${Array.isArray(to) ? `<div class="chip">${esc(S.guests.filter(g => to.includes(g.token)).map(g => g.name).join(", "))}</div> <a href="#" id="clearto" class="small">change</a>` :
-      `<select id="to">${[["all", "Everyone"], ["attending", "Yes + Maybe"], ["yes", "Yes"], ["maybe", "Maybe"], ["pending", "No reply yet"], ["no", "Said no"]].map(([v, l]) => `<option value="${v}" ${v === to ? "selected" : ""}>${l} (${audience(S.guests, v).filter(g => g.email).length} with email)</option>`).join("")}</select>`}
+      `<select id="to">${[["all", "Everyone"], ["attending", "Yes + Maybe"], ["yes", "Yes"], ["maybe", "Maybe"], ["pending", "No reply yet"], ["no", "Said no"]].map(([v, l]) => `<option value="${v}" ${v === to ? "selected" : ""}>${l} (${audience(S.guests, v).length})</option>`).join("")}</select>`}
     </div>
-    <div class="field"><label>Subject</label><input type="text" id="subj" value="${esc(T.subject())}"></div>
+    <div class="field"><label>Send by</label>
+      <select id="via">${[["pref", "Each guest's choice"], ["email", "Email only"], ["text", "Text only"], ["both", "Email and text"]].map(([v, l]) => `<option value="${v}" ${v === (S.via || "pref") ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <div class="small muted" id="reach"></div></div>
+    <div class="field"><label>Subject (email) / first line (text)</label><input type="text" id="subj" value="${esc(T.subject())}"></div>
     <div class="field"><label>Message</label><textarea id="msg" rows="7">${esc(T.body())}</textarea></div>
-    <button class="btn" id="sendbtn" style="margin-top:12px">Send email</button>
+    <div class="field"><label>Text preview</label><div class="note small" id="smsprev" style="margin:0"></div></div>
+    <button class="btn" id="sendbtn" style="margin-top:12px">Send</button>
   </div><div>
-    <h2>Automatic reminders</h2><p class="hint">Checked every hour. Each goes out once, by email, to guests who left an address.</p>
+    <h2>Text relay</h2>
+    <p class="hint">${relayLine()}</p>
+    <h2>Automatic reminders</h2><p class="hint">Checked every hour. Each goes out once, by each guest's choice of email or text.</p>
     <label class="toggle"><input type="checkbox" id="auto-on" ${a.on ? "checked" : ""}> Send reminders automatically</label>
+    <label class="toggle"><input type="checkbox" id="auto-texts" ${a.texts !== false ? "checked" : ""}> Include texts (off = email only)</label>
     <div class="row">
       <div class="field"><label>Nudge non-responders (days before RSVP date)</label><input type="number" id="nudgeDays" min="0" value="${a.nudgeDays ?? 3}"></div>
       <div class="field"><label>1st reminder to Yes/Maybe (days before)</label><input type="number" id="r1Days" min="0" value="${a.r1Days ?? 7}"></div>
@@ -131,24 +140,40 @@ function sendTab() {
     <div class="row"><div class="field"><label>2nd reminder (days before)</label><input type="number" id="r2Days" min="0" value="${a.r2Days ?? 1}"></div><div></div></div>
     <p class="small muted">Sent so far: nudge ${sent.nudge ? "✅ " + ago(sent.nudge) : "—"} · 1st ${sent.r1 ? "✅ " + ago(sent.r1) : "—"} · 2nd ${sent.r2 ? "✅ " + ago(sent.r2) : "—"}</p>
     <button class="btn mint" id="saveauto" style="margin-top:6px">Save reminder settings</button>
-    <h2 style="margin-top:26px">Text reminders</h2><p class="hint">Texts come from your own phone (no paid SMS service). Use the Text buttons on the Guests tab.</p>
   </div></div>`;
+}
+function relayLine() {
+  const o = S.outbox || {};
+  const seen = o.relaySeenAt ? `Mac mini last checked in ${ago(o.relaySeenAt)}.` : DEMO ? "Demo: no texts actually go out." : "⚠️ The Mac mini hasn't checked in yet, so texts will wait in the queue.";
+  return `${seen} Queued ${o.queued || 0}${o.sending ? `, sending ${o.sending}` : ""} · sent ${o.sent || 0}${o.failed ? ` · <b style="color:var(--red)">failed ${o.failed}</b> (${esc(o.lastError || "")})` : ""}. Texts only go out 8 AM–8:30 PM; later ones wait for morning.`;
+}
+function sendTargets() { return audience(S.guests, S.sendTo || $("#to").value); }
+function updateReach() {
+  const via = $("#via").value; let e = 0, t = 0, none = 0;
+  sendTargets().forEach(g => { const ch = channels(g, via); if (!ch.length) none++; if (ch.includes("email")) e++; if (ch.includes("text")) t++; });
+  $("#reach").textContent = `${e} email${e === 1 ? "" : "s"} + ${t} text${t === 1 ? "" : "s"}${none ? ` · ${none} skipped (no ${via === "pref" ? "email or phone" : via === "email" ? "email" : via === "text" ? "mobile" : "email or mobile"} on file)` : ""}`;
+  const sample = sendTargets()[0] || { status: "pending", token: "xxxx" };
+  const b = $("#msg").value.trim();
+  $("#smsprev").textContent = `🎈 ${$("#subj").value}${b ? "\n\n" + b : ""}\n\n${sample.status === "pending" ? "Details + RSVP: " : "Your invite: "}${guestLink(S.id, sample.token)}`;
+  $("#sendbtn").textContent = e + t ? `Send ${[e && e + " email" + (e > 1 ? "s" : ""), t && t + " text" + (t > 1 ? "s" : "")].filter(Boolean).join(" + ")}` : "Nobody to send to";
+  $("#sendbtn").disabled = !(e + t);
+  return { e, t };
 }
 function wireSend() {
   $$("[data-tpl]").forEach(b => b.onclick = () => { S.tpl = b.dataset.tpl; S.sendTo = null; render(); });
   if ($("#clearto")) $("#clearto").onclick = (e) => { e.preventDefault(); S.sendTo = null; render(); };
+  ["#via", "#to", "#subj", "#msg"].forEach(s => $(s) && ($(s).oninput = $(s).onchange = () => { if (s === "#via") S.via = $("#via").value; updateReach(); }));
+  updateReach();
   $("#sendbtn").onclick = async () => {
-    const to = S.sendTo || $("#to").value;
-    const n = audience(S.guests, to).filter(g => g.email).length;
-    if (!n) return toast("Nobody in that group has an email");
-    if (!confirm(`Email ${n} guest${n > 1 ? "s" : ""}?`)) return;
+    const to = S.sendTo || $("#to").value, { e, t } = updateReach();
+    if (!confirm(`Send ${e} email(s) and ${t} text(s)?`)) return;
     $("#sendbtn").disabled = true;
-    try { const r = await api("hostSend", { e: E, k: K, kind: S.tpl || "reminder", to, subject: $("#subj").value, body: $("#msg").value });
-      toast(`Sent to ${r.sent}${r.skippedNoEmail ? ` (${r.skippedNoEmail} without email skipped)` : ""}`); S.sendTo = null; refresh(); }
+    try { const r = await api("hostSend", { e: E, k: K, kind: S.tpl || "reminder", to, via: $("#via").value, subject: $("#subj").value, body: $("#msg").value });
+      toast(`Sent ${r.emails} email(s); ${r.texts} text(s) queued for the Mac`); S.sendTo = null; refresh(); }
     catch (err) { toast(err.message); $("#sendbtn").disabled = false; }
   };
   $("#saveauto").onclick = async () => {
-    await api("hostSaveEvent", { e: E, k: K, event: { auto: { on: $("#auto-on").checked, nudgeDays: +$("#nudgeDays").value, r1Days: +$("#r1Days").value, r2Days: +$("#r2Days").value } } });
+    await api("hostSaveEvent", { e: E, k: K, event: { auto: { on: $("#auto-on").checked, texts: $("#auto-texts").checked, nudgeDays: +$("#nudgeDays").value, r1Days: +$("#r1Days").value, r2Days: +$("#r2Days").value } } });
     toast("Saved"); refresh();
   };
 }

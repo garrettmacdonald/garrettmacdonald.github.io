@@ -60,6 +60,10 @@ input[type=text], input[type=email], input[type=tel], input[type=date], input[ty
   width: 100%; border: 1.5px solid var(--rule); border-radius: 12px; padding: 11px 12px; background: #fff; outline: none; }
 input:focus, select:focus, textarea:focus { border-color: var(--pink); }
 textarea { min-height: 80px; resize: vertical; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid var(--rule); border-radius: 12px; overflow: hidden; background: #fff; }
+.seg button { border: 0; background: #fff; padding: 11px 6px; cursor: pointer; font-weight: 600; font-size: 14px; border-left: 1px solid var(--rule); }
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: var(--pink2); color: #a3285a; }
 .stepper { display: flex; align-items: center; border: 1.5px solid var(--rule); border-radius: 12px; overflow: hidden; background: #fff; }
 .stepper button { border: 0; background: var(--gray2); width: 44px; height: 44px; font-size: 20px; cursor: pointer; }
 .stepper output { flex: 1; text-align: center; font-weight: 600; }

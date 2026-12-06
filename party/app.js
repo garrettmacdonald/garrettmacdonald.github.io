@@ -17,14 +17,14 @@ async function remote(action, data) {
 }
 
 /* ---------------- demo backend (localStorage) ---------------- */
-const DKEY = "party-demo-v1";
+const DKEY = "party-demo-v2";
 function tok(n = 10) { const a = "abcdefghjkmnpqrstuvwxyz23456789"; let s = ""; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function demoSeed() {
   const d = new Date(); d.setDate(d.getDate() + 40); while (d.getDay() !== 6) d.setDate(d.getDate() + 1);
   const date = d.toISOString().slice(0, 10);
   const dl = new Date(d); dl.setDate(dl.getDate() - 10);
   const now = Date.now();
-  const g = (name, status, adults, kids, email, phone, opened, note) => ({ token: tok(), name, status, adults, kids, email, phone, note: note || "",
+  const g = (name, status, adults, kids, email, phone, opened, note) => ({ token: tok(), name, status, adults, kids, email, phone, note: note || "", pref: "",
     invitedAt: now - 864e5 * 6, openedAt: opened ? now - 864e5 * 5 : null, respondedAt: status !== "pending" ? now - 864e5 * 4 : null, source: "list" });
   return {
     events: {
@@ -35,7 +35,7 @@ function demoSeed() {
           date, start: "10:00", end: "12:00", tz: "America/New_York", locationName: "Our house", address: "123 Example Lane, Anytown, USA",
           note: "Come play! Pizza and cake. No gifts needed, your company is the present.\nSiblings welcome.",
           deadline: dl.toISOString().slice(0, 10), hosts: "Mom & Dad", contact: "", showGuestList: true, openLink: true, askKids: true,
-          auto: { on: true, nudgeDays: 3, r1Days: 7, r2Days: 1 }, sent: {}
+          auto: { on: true, texts: true, nudgeDays: 3, r1Days: 7, r2Days: 1 }, sent: {}
         },
         guests: [
           g("The Smith family", "yes", 2, 2, "smith@example.com", "", true, "Can't wait!"),
@@ -57,6 +57,17 @@ function counts(gs) {
   const c = { yes: 0, maybe: 0, no: 0, pending: 0, adults: 0, kids: 0, opened: 0, total: gs.length };
   gs.forEach(x => { c[x.status] = (c[x.status] || 0) + 1; if (x.status === "yes") { c.adults += +x.adults || 0; c.kids += +x.kids || 0; } if (x.openedAt) c.opened++; });
   return c;
+}
+// Same rules as the backend's channels_(): pref '' = text if a phone is on file, else email; fall back to whatever exists.
+function normPhone(p) { const n = String(p || "").replace(/\D/g, ""); return n.length === 10 ? "+1" + n : n.length === 11 && n[0] === "1" ? "+" + n : ""; }
+function channels(g, via = "pref") {
+  const e = !!g.email, t = !!normPhone(g.phone);
+  const want = via === "pref" ? (g.pref || (t ? "text" : "email")) : via;
+  const out = [];
+  if ((want === "email" || want === "both") && e) out.push("email");
+  if ((want === "text" || want === "both") && t) out.push("text");
+  if (!out.length && via === "pref") { if (e) out.push("email"); else if (t) out.push("text"); } // host's explicit choice is strict
+  return out;
 }
 function audience(gs, to) {
   if (Array.isArray(to)) return gs.filter(x => to.includes(x.token));
@@ -86,20 +97,21 @@ async function demo(action, d) {
         guest = { token: tok(), name: d.name, email: d.email || "", phone: d.phone || "", invitedAt: null, openedAt: Date.now(), source: "link" };
         ev.guests.push(guest);
       }
-      Object.assign(guest, { name: d.name || guest.name, email: d.email ?? guest.email, phone: d.phone ?? guest.phone, status: d.status,
+      if ((d.pref === "text" || d.pref === "both") && !normPhone(d.phone)) throw new Error("Add a mobile number for text reminders.");
+      Object.assign(guest, { pref: d.pref || guest.pref || "", name: d.name || guest.name, email: d.email ?? guest.email, phone: d.phone ?? guest.phone, status: d.status,
         adults: +d.adults || 0, kids: +d.kids || 0, note: d.note || "", respondedAt: Date.now() });
       ev.log.unshift({ t: Date.now(), kind: "rsvp", subject: `${guest.name}: ${d.status.toUpperCase()}${d.status === "yes" ? ` (${guest.adults}+${guest.kids})` : ""}` });
       return out({ guest });
     }
     case "hostGet":
       if (!isHost) throw new Error("Host key not recognized.");
-      return out({ id: ev.id, event: ev.event, guests: ev.guests, log: ev.log, counts: counts(ev.guests) });
+      return out({ id: ev.id, event: ev.event, guests: ev.guests, log: ev.log, counts: counts(ev.guests), outbox: ev.outbox || { queued: 0, sent: 0, failed: 0 } });
     case "hostSaveEvent":
       if (!isHost) throw new Error("Host key not recognized.");
       ev.event = { ...ev.event, ...d.event }; return out({ event: ev.event });
     case "hostAddGuests":
       if (!isHost) throw new Error("Host key not recognized.");
-      d.guests.forEach(x => ev.guests.push({ token: tok(), name: x.name, email: x.email || "", phone: x.phone || "", status: "pending", adults: 0, kids: 0, note: "", invitedAt: null, openedAt: null, respondedAt: null, source: "list" }));
+      d.guests.forEach(x => ev.guests.push({ token: tok(), name: x.name, email: x.email || "", phone: x.phone || "", pref: x.pref || "", status: "pending", adults: 0, kids: 0, note: "", invitedAt: null, openedAt: null, respondedAt: null, source: "list" }));
       return out({ guests: ev.guests });
     case "hostUpdateGuest":
       if (!isHost) throw new Error("Host key not recognized.");
@@ -109,10 +121,17 @@ async function demo(action, d) {
       ev.guests = ev.guests.filter(x => x.token !== d.token); return out({ guests: ev.guests });
     case "hostSend": {
       if (!isHost) throw new Error("Host key not recognized.");
-      const list = audience(ev.guests, d.to).filter(x => x.email);
-      list.forEach(x => { if (d.kind === "invite" && !x.invitedAt) x.invitedAt = Date.now(); });
-      ev.log.unshift({ t: Date.now(), kind: d.kind, n: list.length, subject: (d.subject || d.kind) + " (demo: no email actually sent)" });
-      return out({ sent: list.length, skippedNoEmail: audience(ev.guests, d.to).length - list.length });
+      const r = { emails: 0, texts: 0, unreachable: 0 };
+      audience(ev.guests, d.to).forEach(x => {
+        const ch = channels(x, d.via || "pref");
+        if (!ch.length) return r.unreachable++;
+        if (ch.includes("email")) r.emails++;
+        if (ch.includes("text")) r.texts++;
+        if (d.kind === "invite" && !x.invitedAt) x.invitedAt = Date.now();
+      });
+      ev.outbox = ev.outbox || { queued: 0, sent: 0, failed: 0 }; ev.outbox.sent += r.texts;
+      ev.log.unshift({ t: Date.now(), kind: d.kind, n: r.emails + r.texts, subject: `${d.subject || d.kind} (${r.emails} email, ${r.texts} text; demo: nothing actually sent)` });
+      return out({ sent: r.emails + r.texts, ...r });
     }
     case "demoReset": localStorage.removeItem(DKEY); return {};
   }
@@ -160,7 +179,7 @@ function confetti(el, n = 26) {
 function demoBanner() {
   if (!DEMO) return;
   const b = document.createElement("div"); b.className = "banner";
-  b.innerHTML = `Demo mode: answers save in this browser only and no emails go out. <a href="#" id="demo-reset">Reset demo</a>`;
+  b.innerHTML = `Demo mode: answers save in this browser only and no emails or texts go out. <a href="#" id="demo-reset">Reset demo</a>`;
   document.body.prepend(b);
   $("#demo-reset").onclick = async (e) => { e.preventDefault(); await api("demoReset"); location.reload(); };
 }
