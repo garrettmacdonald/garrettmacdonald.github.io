@@ -17,7 +17,7 @@ async function remote(action, data) {
 }
 
 /* ---------------- demo backend (localStorage) ---------------- */
-const DKEY = "party-demo-v2";
+const DKEY = "party-demo-v3";
 function tok(n = 10) { const a = "abcdefghjkmnpqrstuvwxyz23456789"; let s = ""; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function demoSeed() {
   const d = new Date(); d.setDate(d.getDate() + 40); while (d.getDay() !== 6) d.setDate(d.getDate() + 1);
@@ -31,9 +31,9 @@ function demoSeed() {
       demo: {
         id: "demo", hostKey: "demo",
         event: {
-          title: "Birthday Girl turns 3!", honoree: "Birthday Girl", tagline: "Cake, balloons and a whole lot of toddler chaos",
+          title: "Let's Play! A Bluey Birthday", honoree: "Big Sister", tagline: "Big sister turns 3 and our little Care Bear turns 1!", theme: "playtime", cover: "",
           date, start: "10:00", end: "12:00", tz: "America/New_York", locationName: "Our house", address: "123 Example Lane, Anytown, USA",
-          note: "Come play! Pizza and cake. No gifts needed, your company is the present.\nSiblings welcome.",
+          note: "Come play a game of Keepy Uppy with us! Dress as your favorite Bluey character (or bring your favorite Care Bear).\n\nPizza, cake and lots of balloons. Siblings welcome. No gifts needed, your company is the present.",
           deadline: dl.toISOString().slice(0, 10), hosts: "Mom & Dad", contact: "", showGuestList: true, openLink: true, askKids: true,
           auto: { on: true, texts: true, nudgeDays: 3, r1Days: 7, r2Days: 1 }, sent: {}
         },

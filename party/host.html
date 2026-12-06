@@ -8,12 +8,13 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap wide" id="app"><div class="skeleton"></div></div>
 <script src="app.js"></script>
+<script src="theme.js"></script>
 <script>
 const E = qs.get("e") || (DEMO ? "demo" : "");
 const K = qs.get("k") || (DEMO ? "demo" : "");
@@ -28,6 +29,7 @@ const refresh = async () => { Object.assign(S, await api("hostGet", { e: E, k: K
 function render() {
   const ev = S.event, c = S.counts;
   document.title = "Host: " + ev.title;
+  applyTheme(ev);
   $("#app").innerHTML = `
     <div class="topbar">
       <div><h1>${esc(ev.title)}</h1><div class="muted">${fmtDate(ev.date)} · ${fmtTime(ev.start)}${ev.end ? "–" + fmtTime(ev.end) : ""}${ev.deadline ? ` · RSVP by ${fmtShort(ev.deadline)}` : ""}</div></div>
@@ -198,6 +200,8 @@ function eventTab() {
     <div class="row">${f("start", "Starts", "time")}${f("end", "Ends", "time")}</div>
     ${f("locationName", "Place name")}${f("address", "Address")}
   </div><div>
+    <div class="field"><label for="theme">Theme</label><select id="theme">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}" ${(ev.theme || "classic") === k ? "selected" : ""}>${t.name}</option>`).join("")}</select></div>
+    ${f("cover", "Cover image URL (optional: a printable you bought, or a photo of the girls)", "url")}
     ${f("hosts", "Hosted by")}${f("contact", "Contact line (e.g. text 860-…)")}
     <div class="field"><label for="note">Note to guests</label><textarea id="note" rows="5">${esc(ev.note || "")}</textarea></div>
     <label class="toggle"><input type="checkbox" id="showGuestList" ${ev.showGuestList ? "checked" : ""}> Guests can see who's coming</label>
@@ -208,7 +212,7 @@ function eventTab() {
 }
 function wireEvent() {
   $("#saveev").onclick = async () => {
-    const event = {}; ["title", "tagline", "date", "deadline", "start", "end", "locationName", "address", "hosts", "contact", "note"].forEach(k => event[k] = $("#" + k).value.trim());
+    const event = {}; ["title", "tagline", "date", "deadline", "start", "end", "locationName", "address", "hosts", "contact", "note", "theme", "cover"].forEach(k => event[k] = $("#" + k).value.trim());
     ["showGuestList", "openLink", "askKids"].forEach(k => event[k] = $("#" + k).checked);
     await api("hostSaveEvent", { e: E, k: K, event }); toast("Saved"); refresh();
   };

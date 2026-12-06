@@ -11,12 +11,13 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap" id="app"><div class="skeleton"></div></div>
 <script src="app.js"></script>
+<script src="theme.js"></script>
 <script>
 const E = qs.get("e") || (DEMO ? "demo" : "");
 const G = qs.get("g") || localStorage.getItem("party-guest-" + E) || "";
@@ -42,20 +43,26 @@ function render() {
   const ev = state.event, g = state.guest;
   const past = new Date(ev.date + "T23:59") < new Date();
   const dlPassed = ev.deadline && new Date(ev.deadline + "T23:59") < new Date();
+  const T = applyTheme(ev), C = T.copy, play = T.body === "theme-playtime";
+  const kick = g && g.name ? (C.kicker ? `${C.kicker} ${esc(g.name)}, you're invited` : "Dear " + esc(g.name) + ", you're invited") : (C.kicker || "You're invited");
   $("#app").innerHTML = `
     <article class="invite">
       <div class="invite-art" id="art">
-        <div class="kicker">${g && g.name ? "Dear " + esc(g.name) + ", you're invited" : "You're invited"}</div>
-        <h1>${esc(ev.title)}</h1>
-        ${ev.tagline ? `<div class="tagline">${esc(ev.tagline)}</div>` : ""}
+        ${play ? playtimeScene() : ""}
+        <div class="art-text">
+          <div class="kicker">${kick}</div>
+          <h1>${esc(ev.title)}</h1>
+          ${ev.tagline ? `<div class="tagline">${esc(ev.tagline)}</div>` : ""}
+        </div>
       </div>
+      ${ev.cover ? `<img class="cover" src="${esc(ev.cover)}" alt="">` : ""}
       <div class="invite-body">
         <div class="facts">
-          <div class="fact"><div class="ic">📅</div><div><div class="lbl">When</div><div class="val">${fmtDate(ev.date)}</div>
+          <div class="fact"><div class="ic">${play ? "☀️" : "📅"}</div><div><div class="lbl">${C.when || "When"}</div><div class="val">${fmtDate(ev.date)}</div>
             <div class="sub">${fmtTime(ev.start)}${ev.end ? " – " + fmtTime(ev.end) : ""}</div></div></div>
-          ${ev.locationName || ev.address ? `<div class="fact"><div class="ic">📍</div><div><div class="lbl">Where</div><div class="val">${esc(ev.locationName || "")}</div>
+          ${ev.locationName || ev.address ? `<div class="fact"><div class="ic">${play ? "🏡" : "📍"}</div><div><div class="lbl">${C.where || "Where"}</div><div class="val">${esc(ev.locationName || "")}</div>
             ${ev.address ? `<div class="sub"><a href="${mapsLink(ev.address)}" target="_blank" rel="noopener">${esc(ev.address)}</a></div>` : ""}</div></div>` : ""}
-          ${ev.hosts ? `<div class="fact"><div class="ic">💌</div><div><div class="lbl">Hosted by</div><div class="val">${esc(ev.hosts)}</div>
+          ${ev.hosts ? `<div class="fact"><div class="ic">${play ? "💙" : "💌"}</div><div><div class="lbl">${C.hosts || "Hosted by"}</div><div class="val">${esc(ev.hosts)}</div>
             ${ev.contact ? `<div class="sub">${esc(ev.contact)}</div>` : ""}</div></div>` : ""}
         </div>
         ${ev.note ? `<div class="note">${esc(ev.note)}</div>` : ""}
@@ -68,8 +75,8 @@ function render() {
     </article>
     <section class="panel" id="rsvp">${past ? `<h2>This party has happened</h2><p class="hint">Thanks for celebrating with us!</p>` : state.editing ? formHtml(dlPassed) : doneHtml()}</section>
     ${state.guestList ? listHtml() : ""}
-    <div class="foot">Made with 🎈 for our girls</div>`;
-  confetti($("#art"));
+    <div class="foot">${C.foot || "Made with 🎈 for our girls"}</div>`;
+  play ? floaties($("#art")) : confetti($("#art"));
   $("#ics").onclick = () => icsDownload(ev);
   if (!past) state.editing ? wireForm() : ($("#change").onclick = () => { state.editing = true; render(); $("#rsvp").scrollIntoView({ behavior: "smooth" }); });
 }
@@ -79,10 +86,10 @@ function formHtml(dlPassed) {
   const st = state.choice || (g.status && g.status !== "pending" ? g.status : null);
   const needsName = !state.guest;
   return `
-    <h2>Will you be there?</h2>
+    <h2>${themeOf(ev).copy.ask || "Will you be there?"}</h2>
     <p class="hint">${ev.deadline ? (dlPassed ? "The RSVP date has passed, but let us know anyway!" : "Please reply by " + fmtShort(ev.deadline) + ".") : "Let us know so we plan enough cake."}</p>
     <div class="choices">
-      ${[["yes", "🎉", "Yes"], ["maybe", "🤔", "Maybe"], ["no", "😢", "Can't make it"]].map(([v, em, t]) =>
+      ${[["yes", "🎉", "Yes"], ["maybe", "🤔", "Maybe"], ["no", "😢", "Can't make it"]].map(([v, em, t]) => [v, ...(themeOf(ev).copy[v] || [em, t])]).map(([v, em, t]) =>
         `<button class="choice ${st === v ? "on" : ""}" data-v="${v}" type="button"><span class="em">${em}</span><span class="t">${t}</span></button>`).join("")}
     </div>
     <form id="f">
@@ -147,6 +154,8 @@ function doneHtml() {
   const msg = { yes: ["🎉", "You're in!", `We can't wait to see you${g.adults + g.kids ? ` (${partyStr(g)})` : ""}.`],
     maybe: ["🤞", "Fingers crossed", "Thanks for letting us know. Update anytime from this link."],
     no: ["💛", "We'll miss you", "Thanks for letting us know."] }[g.status];
+  const tc = themeOf(ev).copy[{ yes: "doneYes", maybe: "doneMaybe", no: "doneNo" }[g.status]];
+  if (tc) [msg[0], msg[1]] = tc;
   return `<div class="done"><div class="big">${msg[0]}</div><h2>${msg[1]}</h2><p class="muted">${msg[2]}</p>
     ${g.status !== "no" ? remindLine(g) : ""}
     <button class="btn ghost" id="change">Change my RSVP</button>

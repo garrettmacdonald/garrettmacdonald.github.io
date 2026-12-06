@@ -40,6 +40,40 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .note { margin: 22px 0 4px; padding: 16px 18px; background: var(--gray2); border-radius: 14px; white-space: pre-wrap; }
 .cal-links { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 0; }
 
+.art-text { position: relative; z-index: 2; }
+.cover { display: block; width: 100%; max-height: 420px; object-fit: cover; }
+
+/* ---------- theme: Bluey party + Care Bear (original art; see theme.js) ---------- */
+.theme-playtime {
+  --bg: #eaf6ff; --ink: #1f3c6e; --muted: #5d7396; --rule: #d3e6f6;
+  --pink: #f08a3c; --pink2: #ffe3cc; --mint: #4fb3e8; --mint2: #dcf1ff; --gray2: #f3f9ff;
+  --serif: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  background: radial-gradient(circle at 10% 0%, #fff6e0 0, transparent 40%), radial-gradient(circle at 100% 30%, #ffe4ef 0, transparent 35%), var(--bg);
+}
+.theme-playtime h1, .theme-playtime h2, .theme-playtime .stat .n, .theme-playtime .topbar h1 { font-weight: 700; letter-spacing: -.01em; }
+.theme-playtime .invite { border: 4px solid #fff; box-shadow: 0 24px 50px -22px rgba(31, 60, 110, .45); }
+.theme-playtime .invite-art { background: #7cc6f2; color: var(--ink); padding: 0; min-height: 320px; display: flex; align-items: flex-start; justify-content: center; }
+.theme-playtime .invite-art .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.theme-playtime .art-text { padding: 34px 22px 120px; }
+.theme-playtime .invite-art .kicker { display: inline-block; background: #f08a3c; color: #fff; padding: 5px 14px; border-radius: 999px; letter-spacing: .08em; font-size: 13px; transform: rotate(-2deg); box-shadow: 0 3px 0 #c96a22; opacity: 1; }
+.theme-playtime .invite-art h1 { color: #1f3c6e; text-shadow: 3px 3px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff; font-size: clamp(38px, 10vw, 58px); margin-top: 14px; }
+.theme-playtime .invite-art .tagline { display: inline-block; margin-top: 6px; background: rgba(255,255,255,.85); padding: 6px 14px; border-radius: 14px; font-weight: 500; color: #1f3c6e; }
+.theme-playtime .fact .ic { background: #fff3e2; }
+.theme-playtime .note { background: #f3f9ff; border: 2px dashed #bfe0f7; }
+.theme-playtime .panel { border: 3px solid #fff; }
+.theme-playtime .choice.on[data-v="yes"] { border-color: #4fb3e8; background: #dcf1ff; }
+.theme-playtime .choice.on[data-v="maybe"] { border-color: #c3b5ff; background: #f1edff; }
+.theme-playtime .btn { box-shadow: 0 3px 0 #c96a22; }
+.theme-playtime .btn.ghost { box-shadow: none; }
+.theme-playtime .btn.mint { box-shadow: 0 3px 0 #2f8ec2; }
+.theme-playtime .chip.yes { background: #dcf1ff; }
+.theme-playtime .chip.maybe { background: #f1edff; }
+.theme-playtime .seg button.on { background: #ffe3cc; color: #b0561a; }
+.floaties { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.floaties span { position: absolute; bottom: -24px; animation: floatup linear infinite; opacity: .9; }
+@keyframes floatup { 0% { transform: translateY(0) rotate(-8deg); opacity: 0; } 10% { opacity: .9; } 50% { transform: translateY(-170px) rotate(8deg); } 100% { transform: translateY(-360px) rotate(-8deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .floaties, .confetti { display: none; } .invite { animation: none; } }
+
 /* rsvp */
 .panel { background: var(--card); border-radius: var(--r); padding: 22px; margin-top: 18px; box-shadow: 0 6px 24px -14px rgba(120,60,90,.3); }
 .panel h2 { font-family: var(--serif); font-weight: 600; font-size: 24px; margin: 0 0 4px; }
