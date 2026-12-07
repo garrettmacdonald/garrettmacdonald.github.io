@@ -22,7 +22,7 @@
 <script>
 const E = qs.get("e") || (DEMO ? "demo" : "");
 const K = qs.get("k") || (DEMO ? "demo" : "");
-let S = { tab: "guests", filter: "all" };
+let S = { tab: ["guests", "send", "share", "event", "art", "log"].includes(qs.get("tab")) ? qs.get("tab") : "guests", filter: "all" };
 
 async function load() {
   try { Object.assign(S, await api("hostGet", { e: E, k: K })); render(); }
