@@ -2,7 +2,7 @@
 // Backend = Google Apps Script web app over a Google Sheet (source: agent\kids\party-rsvp\apps-script\Code.gs).
 // When API_URL is empty, or the URL has ?demo=1, everything runs in DEMO mode against localStorage.
 
-const API_URL = ""; // set to the Apps Script /exec URL once deployed
+const API_URL = "https://script.google.com/macros/s/AKfycbzsaYKeBHC2f0jt6Cdj-qYYi6NQfAtFhrMobnIYvwns0B0VOg5U7_yF8ulrcC0PKRJgkw/exec"; // Apps Script web app (live 12/7/2026)
 const SITE = location.origin + location.pathname.replace(/[^/]*$/, "");
 
 const qs = new URLSearchParams(location.search);
