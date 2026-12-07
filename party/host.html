@@ -244,17 +244,18 @@ function artTab() {
       <div><b>${label}</b><div class="small muted">${hint}</div>
         <input type="file" accept="image/*" data-slot="${id}" style="margin-top:6px">
         <div class="copybox"><input type="url" placeholder="…or paste an image link" data-url="${id}"><button class="btn ghost sm" data-useurl="${id}">Use</button></div>
-        <label class="toggle small" style="margin-top:6px"><input type="checkbox" data-white="${id}" checked> Remove white background when uploading</label>
+        ${id === "cover" ? "" : `<label class="toggle small" style="margin-top:6px"><input type="checkbox" data-white="${id}" checked> Remove white background when uploading</label>`}
         ${src ? `<button class="btn danger sm" data-clear="${id}" style="margin-top:6px">Remove picture</button>` : ""}</div></div>`;
   return `<div class="grid2"><div>
     <h2>Invite pictures</h2>
     <p class="hint">Add your own pictures to the invite. Crop each one on your phone first (Photos → Edit → Crop) so it's just the character. A PNG with a see-through background looks best; otherwise leave “remove white background” on. Empty slots show the built-in art.</p>
-    ${ev.layout !== "episode" ? `<p class="err">These slots show on the Episode card style. Switch to it under Edit details.</p>` : ""}
+    ${slot("cover", "Whole invitation (the one you bought)", ev.cover, "Replaces the generated card entirely; RSVP stays underneath. Upload it as-is.")}
+    ${ev.layout !== "episode" ? `<p class="err">The slots below show on the Episode card style. Switch to it under Edit details.</p>` : ""}
     ${kids.map((k, i) => slot("kid" + i, `Under ${esc(k.name || "girl " + (i + 1))}'s ${esc(k.age)}`, k.img, "Sits under the balloon number, above the name.")).join("")}
     ${slot("strip", "Bottom strip", ev.stripImg, "A wide picture across the bottom (replaces the balloon row).")}
     <p class="small muted" id="artmsg"></p>
   </div><div>
-    <h2>Preview</h2><div class="preview-card">${episodeCard(ev)}</div>
+    <h2>Preview</h2><div class="preview-card">${ev.cover ? `<img src="${esc(ev.cover)}" style="width:100%;display:block" alt="">` : episodeCard(ev)}</div>
   </div></div>`;
 }
 function fileToPng(file, removeWhite, maxW) {
@@ -281,7 +282,8 @@ function fileToPng(file, removeWhite, maxW) {
 }
 async function saveSlot(id, src) {
   const ev = S.event;
-  if (id === "strip") await api("hostSaveEvent", { e: E, k: K, event: { stripImg: src } });
+  if (id === "cover") await api("hostSaveEvent", { e: E, k: K, event: { cover: src } });
+  else if (id === "strip") await api("hostSaveEvent", { e: E, k: K, event: { stripImg: src } });
   else { const i = +id.slice(3), kids = JSON.parse(JSON.stringify(ev.kids)); kids[i].img = src; await api("hostSaveEvent", { e: E, k: K, event: { kids } }); }
   toast(src ? "Picture added" : "Picture removed"); refresh();
 }
@@ -290,7 +292,7 @@ function wireArt() {
     const id = inp.dataset.slot, f = inp.files[0]; if (!f) return;
     $("#artmsg").textContent = "Processing…";
     try {
-      const png = await fileToPng(f, $(`[data-white="${id}"]`).checked, id === "strip" ? 1200 : 600);
+      const png = await fileToPng(f, id !== "cover" && $(`[data-white="${id}"]`).checked, id === "strip" || id === "cover" ? 1200 : 600);
       // live: upload to the backend (saved in Google Drive), get back a link; demo: keep it in this browser
       const src = DEMO ? png : (await api("hostUploadImage", { e: E, k: K, name: id + ".png", dataUrl: png })).url;
       await saveSlot(id, src);
