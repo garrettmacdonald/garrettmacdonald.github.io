@@ -108,10 +108,27 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* music */
 .music-btn { position: fixed; right: 14px; bottom: 14px; z-index: 20; border: 0; border-radius: 999px; padding: 11px 16px; font-weight: 700;
   background: #1f3c6e; color: #fff; box-shadow: 0 6px 18px -6px rgba(0,0,0,.45); cursor: pointer; font-family: var(--sans); }
-.music-box { position: fixed; right: 14px; bottom: 64px; z-index: 20; width: 240px; height: 135px; border-radius: 14px; overflow: hidden; display: none;
-  box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); background: #000; }
-.music-box.on { display: block; }
+/* player stays in the page (loaded ahead of the tap) but tucked away until music starts; YouTube wants >= 200x200 when shown */
+.music-box { position: fixed; right: 14px; bottom: 64px; z-index: 20; width: 200px; height: 200px; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); background: #000; transform: translateX(260px); transition: transform .3s; }
+.music-box.on { transform: none; }
 .music-box iframe { width: 100%; height: 100%; border: 0; }
+/* tap-to-open cover screen */
+.cover-screen { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; cursor: pointer; padding: 20px;
+  background: radial-gradient(circle at 30% 10%, #bfe6ff, #7cc6f2 60%, #5aa9dc); transition: opacity .6s, transform .6s; }
+.cover-screen.open { opacity: 0; transform: scale(1.08); pointer-events: none; }
+.cover-card { position: relative; width: min(360px, 90vw); background: #fbfaf7; border-radius: 24px; padding: 34px 20px 26px; text-align: center;
+  box-shadow: 0 24px 60px -20px rgba(31,60,110,.6); overflow: hidden; animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
+.cover-card .cdots { position: absolute; inset: 0; } .cover-card .cdots i { position: absolute; width: 8px; height: 13px; border-radius: 2px; opacity: .8; }
+.cover-env { position: relative; width: 150px; height: 100px; margin: 0 auto 18px; background: #f3d9a4; border-radius: 10px; overflow: hidden; }
+.cover-flap { position: absolute; left: 0; right: 0; top: 0; height: 70px; background: #e9c785; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.cover-seal { position: absolute; left: 50%; top: 44px; transform: translateX(-50%); width: 44px; height: 44px; border-radius: 50%; background: #f08a3c;
+  display: grid; place-items: center; font-size: 22px; box-shadow: 0 3px 0 #c96a22; }
+.cover-title { position: relative; font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 26px; color: #1f3c6e; line-height: 1.15; }
+.cover-tap { position: relative; display: inline-block; margin-top: 16px; background: #f08a3c; color: #fff; font-weight: 700; padding: 12px 22px;
+  border-radius: 999px; box-shadow: 0 3px 0 #c96a22; animation: pulse 1.6s ease-in-out infinite; font-family: var(--sans); }
+.cover-sub { position: relative; margin-top: 10px; font-size: 13px; color: #5d7396; }
+@keyframes pulse { 50% { transform: scale(1.06); } }
 
 /* rsvp */
 .panel { background: var(--card); border-radius: var(--r); padding: 22px; margin-top: 18px; box-shadow: 0 6px 24px -14px rgba(120,60,90,.3); }

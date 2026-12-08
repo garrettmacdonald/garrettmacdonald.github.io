@@ -107,17 +107,40 @@ function ytId(url) {
   const m = String(url || "").match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/)([\w-]{11})/);
   return m ? m[1] : null;
 }
-function musicButton(ev) {
+// Cover screen ("Tap to open your invite") + YouTube IFrame API player loaded in advance, so the guest's one tap
+// both opens the invite and starts the song (a tap is the only thing phones accept as permission for sound).
+function musicButton(ev, withCover = true) {
   const id = ytId(ev.music); if (!id) return;
+  let player = null, ready = false, wantPlay = false, playing = false;
+  const box = document.createElement("div"); box.className = "music-box"; box.innerHTML = `<div id="ytp"></div>`;
   const btn = document.createElement("button"); btn.className = "music-btn"; btn.textContent = "🎵 Play music";
-  const box = document.createElement("div"); box.className = "music-box";
-  btn.onclick = () => {
-    if (box.innerHTML) { box.innerHTML = ""; box.classList.remove("on"); btn.textContent = "🎵 Play music"; return; }
-    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&loop=1&playlist=${id}&playsinline=1&rel=0"
-      allow="autoplay; encrypted-media" allowfullscreen title="Party music"></iframe>`;
-    box.classList.add("on"); btn.textContent = "⏹ Stop music";
-  };
   document.body.append(box, btn);
+  const setBtn = () => { btn.textContent = playing ? "⏸ Pause music" : "🎵 Play music"; };
+  const play = () => { wantPlay = true; if (ready) { player.unMute(); player.setVolume(80); player.playVideo(); } box.classList.add("on"); };
+  window.onYouTubeIframeAPIReady = () => {
+    player = new YT.Player("ytp", { videoId: id, width: "100%", height: "100%",
+      playerVars: { autoplay: 0, loop: 1, playlist: id, playsinline: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: () => { ready = true; if (wantPlay) play(); },
+        onStateChange: (e) => { playing = e.data === 1; if (e.data === 0) player.playVideo(); setBtn(); },
+      } });
+  };
+  const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.append(s);
+  btn.onclick = () => { if (playing) { player.pauseVideo(); box.classList.remove("on"); } else play(); };
+  if (!withCover) return;
+  const cover = document.createElement("div"); cover.className = "cover-screen";
+  cover.innerHTML = `<div class="cover-card">${confettiDots(22)}
+      <div class="cover-env"><div class="cover-flap"></div><div class="cover-seal">🎈</div></div>
+      <div class="cover-title">${esc(ev.title || "You're invited!")}</div>
+      <div class="cover-tap">Tap to open your invite</div>
+      <div class="cover-sub">🎵 with music</div></div>`;
+  document.body.append(cover);
+  cover.onclick = () => {
+    play();
+    cover.classList.add("open"); setTimeout(() => cover.remove(), 650);
+    // if the phone still blocked sound, make the player visible so one tap on it starts the song
+    setTimeout(() => { if (!playing) box.classList.add("on"); }, 2500);
+  };
 }
 
 // gentle floating hearts / stars / paws over the header (replaces confetti for this theme)
