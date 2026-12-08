@@ -100,6 +100,26 @@ function episodeCard(ev, guestName) {
   </div>`;
 }
 
+/* ---------- music: a tap-to-play, looping embed of a YouTube video the hosts pick ----------
+   We never host audio ourselves: the player is YouTube's own embed of the official upload.
+   Browsers block autoplay with sound, so guests tap the button once; it then loops. */
+function ytId(url) {
+  const m = String(url || "").match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+function musicButton(ev) {
+  const id = ytId(ev.music); if (!id) return;
+  const btn = document.createElement("button"); btn.className = "music-btn"; btn.textContent = "🎵 Play music";
+  const box = document.createElement("div"); box.className = "music-box";
+  btn.onclick = () => {
+    if (box.innerHTML) { box.innerHTML = ""; box.classList.remove("on"); btn.textContent = "🎵 Play music"; return; }
+    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&loop=1&playlist=${id}&playsinline=1&rel=0"
+      allow="autoplay; encrypted-media" allowfullscreen title="Party music"></iframe>`;
+    box.classList.add("on"); btn.textContent = "⏹ Stop music";
+  };
+  document.body.append(box, btn);
+}
+
 // gentle floating hearts / stars / paws over the header (replaces confetti for this theme)
 function floaties(el, n = 14) {
   const box = document.createElement("div"); box.className = "floaties";

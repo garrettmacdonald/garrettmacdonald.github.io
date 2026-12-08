@@ -214,6 +214,7 @@ function eventTab() {
         .map(([v, l]) => `<option value="${v}" ${v === (k.color + "|" + k.art) ? "selected" : ""}>${l}</option>`).join("")}</select></div></div></div>`).join("")}
     <div class="field"><label for="theme">Theme</label><select id="theme">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}" ${(ev.theme || "classic") === k ? "selected" : ""}>${t.name}</option>`).join("")}</select></div>
     ${f("cover", "Cover image URL (optional: a printable you bought, or a photo of the girls)", "url")}
+    ${f("music", "Music: YouTube link (guests get a 🎵 button that plays it on repeat; use the official upload)", "url")}
     ${f("hosts", "Hosted by")}${f("contact", "Contact line (e.g. text 860-…)")}
     <div class="field"><label for="notify">Email RSVP alerts to (comma-separated)</label><input type="text" id="notify" value="${esc((ev.notify || []).join(", "))}"></div>
     <div class="field"><label for="note">Note to guests</label><textarea id="note" rows="5">${esc(ev.note || "")}</textarea></div>
@@ -225,7 +226,7 @@ function eventTab() {
 }
 function wireEvent() {
   $("#saveev").onclick = async () => {
-    const event = {}; ["title", "tagline", "date", "deadline", "start", "end", "locationName", "address", "hosts", "contact", "note", "theme", "cover", "layout", "episode", "schedule"].forEach(k => event[k] = $("#" + k).value.trim());
+    const event = {}; ["title", "tagline", "date", "deadline", "start", "end", "locationName", "address", "hosts", "contact", "note", "theme", "cover", "music", "layout", "episode", "schedule"].forEach(k => event[k] = $("#" + k).value.trim());
     event.notify = $("#notify").value.split(",").map(s => s.trim()).filter(Boolean);
     event.kids = $$("[id$='-name']").map((el, i) => { const [color, art] = $(`#kid${i}-style`).value.split("|");
       return { name: el.value.trim(), age: +$(`#kid${i}-age`).value || 0, color, art }; }).filter(k => k.name);

@@ -30,6 +30,7 @@ async function load() {
     const r = await api("getInvite", { e: E, g: G });
     Object.assign(state, r);
     if (r.event && r.event.title) document.title = r.event.title;
+    if (r.event) musicButton(r.event);
     state.editing = !state.guest || !state.guest.status || state.guest.status === "pending";
     render();
   } catch (err) {
