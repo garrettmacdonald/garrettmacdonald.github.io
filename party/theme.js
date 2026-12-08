@@ -112,21 +112,29 @@ function ytId(url) {
 function musicButton(ev, withCover = true) {
   const id = ytId(ev.music); if (!id) return;
   let player = null, ready = false, wantPlay = false, playing = false;
-  const box = document.createElement("div"); box.className = "music-box"; box.innerHTML = `<div id="ytp"></div>`;
+  const wrap = document.createElement("div"); wrap.className = "music-wrap waiting";
+  wrap.innerHTML = `<div class="lbl">🎵 Music from Bluey's official YouTube channel</div><div class="music-box"><div id="ytp"></div></div>`;
+  const box = wrap.querySelector(".music-box");
   const btn = document.createElement("button"); btn.className = "music-btn"; btn.textContent = "🎵 Play music";
-  document.body.append(box, btn);
+  document.body.append(wrap, btn);
   const setBtn = () => { btn.textContent = playing ? "⏸ Pause music" : "🎵 Play music"; };
-  const play = () => { wantPlay = true; if (ready) { player.unMute(); player.setVolume(80); player.playVideo(); } box.classList.add("on"); };
+  let tuck = null;
+  const play = () => { wantPlay = true; if (ready) { player.unMute(); player.setVolume(80); player.playVideo(); }
+    if (wrap.classList.contains("waiting")) { wrap.classList.remove("waiting"); wrap.classList.add("floating"); } };
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player("ytp", { videoId: id, width: "100%", height: "100%",
       playerVars: { autoplay: 0, loop: 1, playlist: id, playsinline: 1, rel: 0, modestbranding: 1 },
       events: {
-        onReady: () => { ready = true; if (wantPlay) play(); },
-        onStateChange: (e) => { playing = e.data === 1; if (e.data === 0) player.playVideo(); setBtn(); },
+        onReady: () => { ready = true; window._partyPlayer = player; if (wantPlay) play(); },
+        onStateChange: (e) => {
+          playing = e.data === 1; if (e.data === 0) player.playVideo(); setBtn();
+          // once the song is going, move the player from the corner to the bottom of the page (CSS only, no reload)
+          if (playing) { clearTimeout(tuck); tuck = setTimeout(() => wrap.classList.remove("floating"), 2000); }
+        },
       } });
   };
   const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.append(s);
-  btn.onclick = () => { if (playing) { player.pauseVideo(); box.classList.remove("on"); } else play(); };
+  btn.onclick = () => { if (playing) player.pauseVideo(); else play(); };
   if (!withCover) return;
   const cover = document.createElement("div"); cover.className = "cover-screen";
   cover.innerHTML = `<div class="cover-card">${confettiDots(22)}
@@ -138,8 +146,7 @@ function musicButton(ev, withCover = true) {
   cover.onclick = () => {
     play();
     cover.classList.add("open"); setTimeout(() => cover.remove(), 650);
-    // if the phone still blocked sound, make the player visible so one tap on it starts the song
-    setTimeout(() => { if (!playing) box.classList.add("on"); }, 2500);
+    // if the phone still blocked sound, the 🎵 button (or a tap on the player at the bottom) starts it
   };
 }
 
