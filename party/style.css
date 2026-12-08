@@ -122,6 +122,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .music-wrap.waiting { transform: translateX(260px); }
 .music-wrap.waiting .lbl, .music-wrap.floating .lbl { display: none; }
 .music-wrap.waiting .music-box, .music-wrap.floating .music-box { width: 200px; height: 200px; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); }
+.music-x { position: absolute; top: -12px; left: -12px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff;
+  background: #1f3c6e; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+.music-wrap:not(.waiting):not(.floating) .music-x { display: none; }
 /* tap-to-open cover screen */
 .cover-screen { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; cursor: pointer; padding: 20px;
   background: radial-gradient(circle at 30% 10%, #bfe6ff, #7cc6f2 60%, #5aa9dc); transition: opacity .6s, transform .6s; }

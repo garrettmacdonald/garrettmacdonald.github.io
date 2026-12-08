@@ -113,8 +113,10 @@ function musicButton(ev, withCover = true) {
   const id = ytId(ev.music); if (!id) return;
   let player = null, ready = false, wantPlay = false, playing = false;
   const wrap = document.createElement("div"); wrap.className = "music-wrap waiting";
-  wrap.innerHTML = `<div class="lbl">🎵 Music from Bluey's official YouTube channel</div><div class="music-box"><div id="ytp"></div></div>`;
+  wrap.innerHTML = `<button class="music-x" aria-label="Close music">✕</button><div class="music-box"><div id="ytp"></div></div>`;
   const box = wrap.querySelector(".music-box");
+  // ✕ = stop the song and put the player away; the 🎵 button brings it back
+  wrap.querySelector(".music-x").onclick = (e) => { e.stopPropagation(); if (player) player.pauseVideo(); wrap.classList.remove("floating"); wrap.classList.add("waiting"); };
   const btn = document.createElement("button"); btn.className = "music-btn"; btn.textContent = "🎵 Play music";
   document.body.append(wrap, btn);
   const setBtn = () => { btn.textContent = playing ? "⏸ Pause music" : "🎵 Play music"; };
@@ -128,13 +130,13 @@ function musicButton(ev, withCover = true) {
         onReady: () => { ready = true; window._partyPlayer = player; if (wantPlay) play(); },
         onStateChange: (e) => {
           playing = e.data === 1; if (e.data === 0) player.playVideo(); setBtn();
-          // once the song is going, move the player from the corner to the bottom of the page (CSS only, no reload)
-          if (playing) { clearTimeout(tuck); tuck = setTimeout(() => wrap.classList.remove("floating"), 2000); }
+          // (tested 12/7 in Garrett's Chrome: once the player is scrolled out of view the song stalls, so it stays in the corner)
         },
       } });
   };
   const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.append(s);
   btn.onclick = () => { if (playing) player.pauseVideo(); else play(); };
+  void tuck;
   if (!withCover) return;
   const cover = document.createElement("div"); cover.className = "cover-screen";
   cover.innerHTML = `<div class="cover-card">${confettiDots(22)}
