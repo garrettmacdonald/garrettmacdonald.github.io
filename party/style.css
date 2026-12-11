@@ -41,7 +41,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cal-links { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 0; }
 
 .art-text { position: relative; z-index: 2; }
-.cover { display: block; width: 100%; max-height: 420px; object-fit: cover; }
+.cover { display: block; width: 100%; height: auto; } /* show the whole bought invite, never crop it */
 
 /* ---------- theme: Bluey party + Care Bear (original art; see theme.js) ---------- */
 .theme-playtime {
