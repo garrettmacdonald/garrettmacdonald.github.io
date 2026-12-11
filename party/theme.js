@@ -7,7 +7,7 @@ const THEMES = {
     body: "theme-playtime",
     copy: {
       kicker: "Let's play!", when: "Playtime", where: "Where", hosts: "Your hosts",
-      yes: ["🐾", "Yes! Let's play"], maybe: ["🌈", "Maybe"], no: ["☁️", "Can't come"],
+      yes: ["🐾", "Yes"], maybe: ["🌈", "Maybe"], no: ["☁️", "No"],
       ask: "Are you coming to play?",
       doneYes: ["🐾", "Hooray! See you there!"], doneMaybe: ["🌈", "Fingers crossed!"], doneNo: ["💙", "We'll miss you"],
       foot: "Made with 💙 and a little Care Bear love",
