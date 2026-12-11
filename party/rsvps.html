@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RSVPs</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RSVPs">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%237cc6f2'/><text x='50' y='70' font-size='60' text-anchor='middle'>🎈</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=202612102130">
+<style>
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 4px; }
+  .tile { background: var(--gray2); border-radius: 14px; padding: 12px 8px; text-align: center; }
+  .tile b { display: block; font-family: var(--serif); font-size: 28px; line-height: 1.1; }
+  .tile span { font-size: 13px; color: var(--muted); }
+  .heads { text-align: center; margin: 10px 0 0; font-weight: 600; }
+  .grp { margin-top: 18px; }
+  .grp h3 { font-family: var(--serif); font-size: 18px; margin: 0 0 6px; }
+  .who { padding: 10px 0; border-top: 1px solid var(--rule); }
+  .who:first-of-type { border-top: 0; }
+  .who .top { display: flex; justify-content: space-between; gap: 10px; }
+  .who .nm { font-weight: 600; }
+  .who .sz, .who .when { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .who .nt { font-size: 14px; margin-top: 4px; background: var(--gray2); border-radius: 10px; padding: 6px 10px; white-space: pre-wrap; }
+</style>
+</head>
+<body class="theme-playtime">
+<div class="wrap" id="app"><div class="skeleton"></div></div>
+<script src="app.js?v=202612102130"></script>
+<script>
+// Emily's RSVP tracker: read-only list of who said yes / maybe / no.
+// The link carries the host key (?e=<event>&k=<key>), so it's unguessable; the full dashboard is host.html.
+const E = qs.get("e") || (DEMO ? "demo" : ""), K = qs.get("k") || (DEMO ? "demo" : "");
+
+async function load() {
+  try { render(await api("hostGet", { e: E, k: K })); }
+  catch (err) { $("#app").innerHTML = `<div class="panel center"><h2>Can't open the list</h2><p class="muted">${esc(err.message)}</p></div>`; }
+}
+function size(g) {
+  const a = [];
+  if (g.adults) a.push(g.adults + (g.adults === 1 ? " adult" : " adults"));
+  if (g.kids) a.push(g.kids + (g.kids === 1 ? " kid" : " kids"));
+  return a.join(", ");
+}
+function group(title, list, showSize) {
+  if (!list.length) return "";
+  return `<div class="grp"><h3>${title} (${list.length})</h3>${list.map(g => `
+    <div class="who"><div class="top"><span class="nm">${esc(g.name)}</span>
+      <span class="sz">${showSize ? esc(size(g)) : ""}</span></div>
+      <div class="when">${g.respondedAt ? "replied " + ago(g.respondedAt) : ""}</div>
+      ${g.note ? `<div class="nt">${esc(g.note)}</div>` : ""}</div>`).join("")}</div>`;
+}
+function render(r) {
+  const ev = r.event, gs = (r.guests || []).filter(g => g.status && g.status !== "pending")
+    .sort((a, b) => (b.respondedAt || 0) - (a.respondedAt || 0));
+  const by = s => gs.filter(g => g.status === s);
+  const yes = by("yes"), maybe = by("maybe"), no = by("no");
+  const sum = (l, k) => l.reduce((t, g) => t + (+g[k] || 0), 0);
+  const ad = sum(yes, "adults"), kd = sum(yes, "kids"), mAd = sum(maybe, "adults"), mKd = sum(maybe, "kids");
+  document.title = "RSVPs · " + (ev.title || "Party");
+  $("#app").innerHTML = `
+    <section class="panel">
+      <h2 style="margin-bottom:2px">RSVPs</h2>
+      <p class="hint" style="margin-top:0">${esc(ev.title || "")} · ${fmtShort(ev.date)}${ev.deadline ? " · reply by " + fmtShort(ev.deadline) : ""}</p>
+      <div class="tiles">
+        <div class="tile"><b>${yes.length}</b><span>Coming</span></div>
+        <div class="tile"><b>${maybe.length}</b><span>Maybe</span></div>
+        <div class="tile"><b>${no.length}</b><span>Can't make it</span></div>
+      </div>
+      <p class="heads">Headcount: ${ad} adults, ${kd} kids${mAd + mKd ? ` <span class="muted" style="font-weight:400">(+ ${mAd} adults, ${mKd} kids maybe)</span>` : ""}</p>
+      ${gs.length ? group("🎉 Coming", yes, true) + group("🤔 Maybe", maybe, true) + group("😢 Can't make it", no, false)
+        : `<p class="muted center" style="margin-top:18px">No RSVPs yet.</p>`}
+      <div style="text-align:center;margin-top:20px"><button class="btn ghost sm" id="refresh">↻ Refresh</button></div>
+    </section>
+    <p class="small muted center">Guest RSVP link to text: <a href="${SITE}?e=${encodeURIComponent(E)}">${SITE.replace(/^https?:\/\//, "")}?e=${esc(E)}</a></p>`;
+  $("#refresh").onclick = () => { $("#refresh").textContent = "Loading…"; load(); };
+}
+load();
+</script>
+</body>
+</html>

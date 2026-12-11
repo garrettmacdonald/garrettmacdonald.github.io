@@ -12,12 +12,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612071939">
+<link rel="stylesheet" href="style.css?v=202612102130">
 </head>
 <body>
 <div class="wrap" id="app"><div class="skeleton"></div></div>
-<script src="app.js?v=202612071939"></script>
-<script src="theme.js?v=202612071939"></script>
+<script src="app.js?v=202612102130"></script>
+<script src="theme.js?v=202612102130"></script>
 <script>
 const E = qs.get("e") || (DEMO ? "demo" : "");
 const G = qs.get("g") || localStorage.getItem("party-guest-" + E) || "";
@@ -123,18 +123,10 @@ function formHtml(dlPassed) {
         </div>
       </div>
       <div class="field"><label for="note">Note to the hosts (optional)</label><textarea id="note" placeholder="Allergies, a birthday wish, anything!">${esc(g.note || "")}</textarea></div>
-      <div class="field"><label>Send me reminders by</label>
-        <div class="seg" id="pref">${[["email", "✉️ Email"], ["text", "💬 Text"], ["both", "Both"]].map(([v, t]) =>
-          `<button type="button" class="${prefOf(g) === v ? "on" : ""}" data-p="${v}">${t}</button>`).join("")}</div></div>
-      <div class="row">
-        <div class="field" id="f-email"><label for="email">Email</label><input type="email" id="email" placeholder="you@example.com" value="${esc(g.email || "")}"></div>
-        <div class="field" id="f-phone"><label for="phone">Mobile</label><input type="tel" id="phone" placeholder="860-555-0100" value="${esc(g.phone || "")}"></div>
-      </div>
       <button class="btn block" id="send" ${st ? "" : "disabled"}>Send RSVP</button>
       <div class="err" id="err"></div>
     </form>`;
 }
-function prefOf(g) { return state.pref || g.pref || (g.phone && !g.email ? "text" : "email"); }
 function stepper(id, v) { return `<div class="stepper" data-id="${id}"><button type="button" data-d="-1">−</button><output id="${id}">${v}</output><button type="button" data-d="1">+</button></div>`; }
 
 function wireForm() {
@@ -144,26 +136,20 @@ function wireForm() {
     $("#counts").style.display = state.choice === "no" ? "none" : "block";
     $("#send").disabled = false;
   });
-  const showPref = () => { const p = prefOf(state.guest || {});
-    $("#email").placeholder = p === "text" ? "optional" : "you@example.com";
-    $("#phone").placeholder = p === "email" ? "optional" : "860-555-0100"; };
-  $$("#pref button").forEach(b => b.onclick = () => { state.pref = b.dataset.p; $$("#pref button").forEach(x => x.classList.toggle("on", x === b)); showPref(); });
-  showPref();
   $$(".stepper button").forEach(b => b.onclick = () => { const o = b.parentElement.querySelector("output"); o.value = o.textContent = Math.max(0, Math.min(20, +o.textContent + +b.dataset.d)); });
   $("#f").onsubmit = async (e) => {
     e.preventDefault();
     const st = state.choice || state.guest?.status;
     const name = $("#name") ? $("#name").value.trim() : state.guest.name;
     if (!name) return ($("#err").textContent = "Please add your name.");
-    const pref = prefOf(state.guest || {}), email = $("#email").value.trim(), phone = $("#phone").value.trim();
-    if (pref !== "email" && !normPhone(phone)) return ($("#err").textContent = "Add a 10-digit mobile number for text reminders.");
-    if (pref !== "text" && email && !/^\S+@\S+\.\S+$/.test(email)) return ($("#err").textContent = "That email doesn't look right.");
+    // No contact fields: Emily texts the invites herself, so the site only records the RSVP.
+    const g0 = state.guest || {}, email = g0.email || "", phone = g0.phone || "", pref = "";
     $("#send").disabled = true; $("#send").textContent = "Sending…";
     try {
       const r = await api("rsvp", { e: E, g: state.guest?.token || "", name, status: st,
         adults: st === "no" ? 0 : +($("#adults")?.textContent || 0), kids: st === "no" ? 0 : +($("#kids")?.textContent || 0),
         note: $("#note").value.trim(), email, phone, pref });
-      state.guest = r.guest; state.editing = false; state.choice = null; state.pref = null;
+      state.guest = r.guest; state.editing = false; state.choice = null;
       localStorage.setItem("party-guest-" + E, r.guest.token);
       const fresh = await api("getInvite", { e: E, g: r.guest.token }); Object.assign(state, fresh); state.editing = false;
       render(); $("#rsvp").scrollIntoView({ behavior: "smooth" });
@@ -179,13 +165,8 @@ function doneHtml() {
   const tc = themeOf(ev).copy[{ yes: "doneYes", maybe: "doneMaybe", no: "doneNo" }[g.status]];
   if (tc) [msg[0], msg[1]] = tc;
   return `<div class="done"><div class="big">${msg[0]}</div><h2>${msg[1]}</h2><p class="muted">${msg[2]}</p>
-    ${g.status !== "no" ? remindLine(g) : ""}
     <button class="btn ghost" id="change">Change my RSVP</button>
-    <p class="small muted" style="margin-top:14px">Bookmark this page: it's your personal link.</p></div>`;
-}
-function remindLine(g) {
-  const ch = channels(g), to = ch.map(c => c === "email" ? esc(g.email) : "a text to " + esc(g.phone));
-  return to.length ? `<p class="small muted">We'll send a reminder (${to.join(" and ")}) before the party.</p>` : "";
+    <p class="small muted" style="margin-top:14px">Plans change? Open the same link again to update your answer.</p></div>`;
 }
 function partyStr(g) { const a = []; if (g.adults) a.push(g.adults + (g.adults === 1 ? " adult" : " adults")); if (g.kids) a.push(g.kids + (g.kids === 1 ? " kid" : " kids")); return a.join(", "); }
 
