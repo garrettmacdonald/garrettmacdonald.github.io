@@ -125,6 +125,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Before the tap the player waits just off the right edge (the setup that started reliably on iPhone);
    on the tap it slides into the corner, and once the song is playing it moves down to the bottom of the page. */
 .music-wrap.waiting, .music-wrap.floating { position: fixed; right: 14px; bottom: 60px; z-index: 20; width: 200px; padding: 0; transition: transform .3s; }
+/* room to scroll the Send button above the floating player (player top = 60 + 200 px from the bottom) */
+body:has(.music-wrap.floating) { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
+body:has(.music-wrap.waiting) { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
 .music-wrap.waiting { transform: translateX(260px); }
 .music-wrap.waiting .lbl, .music-wrap.floating .lbl { display: none; }
 .music-wrap.waiting .music-box, .music-wrap.floating .music-box { width: 200px; height: 200px; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); }
