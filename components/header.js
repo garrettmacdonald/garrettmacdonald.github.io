@@ -1,8 +1,7 @@
 // Define your navigation items here
 const navItems = [
     { path: '/', text: 'Home' },
-    { path: '/blog', text: 'Blog' },
-    { path: '/calculator', text: 'Options Calculator' }
+    { path: '/blog', text: 'Blog' }
 ];
 
 function createHeader() {
