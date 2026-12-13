@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family tree: Smith · MacKinnon · MacDonald | Garrett MacDonald</title>
+<meta name="description" content="An interactive family tree from Suffolk and Prince Edward Island to Watertown, with sources for every fact.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f5f3ee;--panel:#fbfaf7;--ink:#14171c;--muted:#5d636d;--faint:#8b9099;--rule:#dcd8cf;--accent:#0e6b5c;
+  --doc:#0e6b5c;--prob:#4f7fa8;--hyp:#b7791f;--unk:#9aa0a8;--line:#7d8590;--star:#e7f1ee;--fix:#b4432f;
+  --serif:"Instrument Serif","Iowan Old Style",Georgia,serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--paper:#0f1216;--panel:#161b21;--ink:#e8e6e1;--muted:#a3a8b0;--faint:#7c828c;--rule:#2a3038;--accent:#4fb8a5;
+  --doc:#4fb8a5;--prob:#7fa9d1;--hyp:#e0a64a;--unk:#6c727b;--line:#5d646e;--star:#16302b;--fix:#e07a64}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);overflow:hidden;-webkit-text-size-adjust:100%}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+header h1{font:400 24px/1 var(--serif);margin:0 8px 0 0;white-space:nowrap}
+header h1 a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+.btn{background:var(--panel);border:1px solid var(--rule);border-radius:99px;padding:5px 12px;cursor:pointer;font-size:13px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+#q{background:var(--panel);border:1px solid var(--rule);border-radius:99px;padding:5px 12px;font-size:13px;width:170px}
+.spacer{flex:1}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage.drag{cursor:grabbing}
+svg{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.card rect.bg{fill:var(--panel);stroke-width:1.6}
+.card.doc rect.bg{stroke:var(--doc)}
+.card.prob rect.bg{stroke:var(--prob)}
+.card.hyp rect.bg{stroke:var(--hyp);stroke-dasharray:6 4}
+.card.unk rect.bg{stroke:var(--unk);stroke-dasharray:2 4;fill:transparent}
+.card.star rect.bg{fill:var(--star);stroke-width:2.6}
+.card .nm{font:600 13px/1.2 var(--sans);fill:var(--ink)}
+.card.unk .nm{font-style:italic;fill:var(--muted)}
+.card .dt{font:12px var(--sans);fill:var(--muted)}
+.card .sb{font:11px var(--sans);fill:var(--faint)}
+.card .fx{fill:var(--fix)}
+.card{cursor:pointer}
+.card.sel rect.bg{stroke:var(--fix);stroke-width:3}
+.card.dim{opacity:.28}
+path.ln{fill:none;stroke:var(--line);stroke-width:1.5}
+path.ln.hyp{stroke:var(--hyp);stroke-dasharray:6 5}
+path.ln.hot{stroke:var(--accent);stroke-width:3}
+text.lbl{font:italic 12px var(--sans);fill:var(--hyp)}
+text.era{font:400 22px var(--serif);fill:var(--faint)}
+text.era2{font:12px var(--sans);fill:var(--faint);letter-spacing:.06em;text-transform:uppercase}
+#panel{position:fixed;z-index:6;top:58px;right:12px;bottom:12px;width:min(420px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--rule);border-radius:14px;
+  box-shadow:0 10px 40px rgba(0,0,0,.18);overflow:auto;padding:18px 20px 24px;display:none;-webkit-overflow-scrolling:touch}
+#panel.open{display:block}
+@media (max-width:640px){#panel{top:auto;left:0;right:0;bottom:0;width:100%;max-height:72vh;border-radius:16px 16px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
+#panel h2{font:400 30px/1.1 var(--serif);margin:0 30px 4px 0}
+#panel h3{font:600 12px/1.3 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:20px 0 6px}
+#panel .x{position:sticky;float:right;top:0;margin:-6px -8px 0 0}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;border:1.5px solid;margin:4px 6px 4px 0}
+.pill.doc{color:var(--doc);border-color:var(--doc)}.pill.prob{color:var(--prob);border-color:var(--prob)}
+.pill.hyp{color:var(--hyp);border-color:var(--hyp);border-style:dashed}.pill.unk{color:var(--unk);border-color:var(--unk);border-style:dotted}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{vertical-align:top;padding:6px 8px 6px 0;border-bottom:1px solid var(--rule)}
+td:first-child{color:var(--muted);white-space:nowrap;width:1%;font-size:13px}
+sup{font-size:10px;font-weight:600}
+sup a{color:var(--accent);text-decoration:none;padding:0 1px}
+.note{background:color-mix(in srgb,var(--accent) 7%,transparent);border-left:3px solid var(--accent);padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
+.fixbox{background:color-mix(in srgb,var(--fix) 8%,transparent);border-left:3px solid var(--fix);padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
+.fixbox b{color:var(--fix)}
+ol.srcs{padding-left:22px;font-size:13px;color:var(--muted);margin:0}
+ol.srcs li{margin:0 0 8px}
+ol.srcs li:target{color:var(--ink)}
+ol.srcs img{display:block;width:100%;margin-top:6px;border-radius:6px;border:1px solid var(--rule)}
+.rel{font-size:14px}
+.rel a{color:var(--accent);cursor:pointer;text-decoration:none}
+.guide p,.guide li{font-size:14px}
+.guide ul{padding-left:20px}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:13px}
+.sw{width:34px;height:20px;border-radius:5px;border:1.6px solid;background:var(--panel)}
+.hint{position:fixed;z-index:4;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel);border:1px solid var(--rule);
+  border-radius:99px;padding:6px 14px;font-size:12px;color:var(--muted);pointer-events:none;transition:opacity .6s}
+.zoom{position:fixed;z-index:4;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.zoom .btn{width:38px;height:38px;padding:0;font-size:18px}
+@media (max-width:640px){header{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header::-webkit-scrollbar{display:none}header .btn,#q{flex:none}#q{width:130px}header h1{font-size:20px}.spacer{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="../">Family tree</a></h1>
+  <button class="btn" data-go="ida">Ida</button>
+  <button class="btn" data-go="james">James &amp; Catherine</button>
+  <button class="btn" data-go="joyce">Joyce</button>
+  <button class="btn" data-go="garrett">Garrett</button>
+  <button class="btn" id="fit">Whole tree</button>
+  <span class="spacer"></span>
+  <input id="q" list="names" placeholder="Find a person…" autocomplete="off">
+  <datalist id="names"></datalist>
+  <button class="btn primary" id="guideBtn">Guide</button>
+</header>
+
+<div id="stage"><svg id="svg"><g id="world"></g></svg></div>
+<div class="zoom"><button class="btn" id="zin" aria-label="Zoom in">+</button><button class="btn" id="zout" aria-label="Zoom out">−</button></div>
+<div class="hint" id="hint">Drag to move · pinch or scroll to zoom · tap a person</div>
+<aside id="panel" aria-live="polite"></aside>
+
+<template id="guideTpl">
+<div class="guide">
+<button class="btn x" data-close>✕</button>
+<h2>About this tree</h2>
+<p>It runs from Suffolk, Scotland, Nova Scotia and colonial New England (the earliest person is Edward Bobet, at Taunton, Mass., about 1643) down to Joyce and Garrett. Nearly all of it rests on decades of research by <b>Joyce (Bailey) Nelson</b> and her mother Teddy. In December 2026 we checked it against the original census pages and archive records and added what they show. Tap anyone to see each fact and the record it comes from.</p>
+<h3>How sure are we?</h3>
+<div class="legend">
+ <span class="sw" style="border-color:var(--doc)"></span><span><b>Documented</b>: an original record (census page, register, death record, gravestone) says so.</span>
+ <span class="sw" style="border-color:var(--prob)"></span><span><b>Probable</b>: from family papers or compiled family files that agree with each other, not yet checked against an original.</span>
+ <span class="sw" style="border-color:var(--hyp);border-style:dashed"></span><span><b>Hypothesis</b>: our best reading of the evidence, not proven. Dashed lines are unproven links.</span>
+ <span class="sw" style="border-color:var(--unk);border-style:dotted"></span><span><b>Unknown</b>: the next people to find.</span>
+ <span class="sw" style="border-color:var(--doc);background:var(--star);border-width:2.6px"></span><span>Joyce's and Garrett's direct ancestors.</span>
+ <span style="color:var(--fix);font-weight:700;text-align:center">✎</span><span>This entry corrects something we used to believe.</span>
+</div>
+<h3>What we corrected or settled</h3>
+<ul id="fixlist"></ul>
+<h3>Joyce's question: whose children were in James &amp; Catherine's house?</h3>
+<p>In 1881 the house held James (62) and Catherine (62), plus <b>Emily 24, William 22, Sarah J. 20, Abigal 8, Lillie 1</b> and <b>Roland</b>, born that February. The same enumerator marked married people with an “M”: James, and John Smith next door. William and Sarah J. have a dash, so they weren't a married couple. By 1891 only William (30, “S”, still single) and <b>Lillie (12, “D”)</b> were left. Catherine was about 60 when Lillie was born, so “D” here can only mean a granddaughter. The census had no other box for one.</p>
+<p>Our best reading: <b>Emily and Sarah J. were probably the two unnamed daughters on Joyce's sheet</b>, which says six children and names four. <b>Lillie and Roland were probably the children of one of them, most likely Sarah J.</b>, raised by their grandparents. Abigal may be William Charles Smith's daughter Abedella (“Abadallu”, 9, in her own parents' house that year), staying with her uncle. All of this is unproven until a baptism or marriage record names Lillie's parents.</p>
+<h3>How far back can we go?</h3>
+<ul id="depth">
+ <li><b>Smith (Suffolk) — reaches England.</b> To William Smith (b. ~1787–89) and Ann Dubble (m. 8 May 1814, Bentley, Suffolk). Their children were baptized at Ilketshall St Lawrence. One step further there are only candidates: William may be the East Bergholt baptism of 1787 (son of William Smith & Elisabeth Percy), and Ann the Washbrook baptism of 1789 (daughter of John Dubble & Mary Woods). The link from James to William is still circumstantial. It's a good case, but no record yet calls James William's son.</li>
+ <li><b>Dunn / Babbitt (Joyce's side) — reaches Scotland and England.</b> Ben Dunn's father's father, David Dunn, was born in Scotland. His mother's Babbitt line runs back through Gagetown Loyalists and Connecticut to <b>Edward Bobet of Taunton, Mass., c. 1643</b>, from a 1912 family history that matches every New Brunswick record we checked.</li>
+ <li><b>MacDonald (Garrett's surname) — new, reaches Nova Scotia.</b> Pop was born in Danvers, Mass., in Dec 1897 to <b>John A. McDonald</b> (b. Nova Scotia ~1865, came 1882) and <b>Mary Johnson</b> (b. Montreal). John's parents were <b>Angus and Isabell McDonald</b>, both born in Scotland. Mary's were George and Mary Johnson. Next step: John A.'s Nova Scotia birth or baptism, which would name a county.</li>
+ <li><b>McLeod (Scotland):</b> stops at Catherine, born in Scotland about 1816–19. Joyce believes Skye. A John McLeod, born Scotland, lived two doors away in 1881 and may be her brother.</li>
+ <li><b>MacKinnon / McMullin (PEI):</b> stops at Joseph McKinnon and Agnes McMullin, both born on PEI about 1820 to Scottish-born parents; they were in Charlottetown in 1881. The St. Peter's Bay Catholic registers are the next step.</li>
+ <li><b>Burdett:</b> Thomas E. Burdett (b. ~1844, United States per the 1881 census) was probably the son of Richard and Sophia Burdett, both born in England.</li>
+</ul>
+<h3>The best next records</h3>
+<ul>
+ <li><b>James's own 1908 PEI death registration</b>, and those of his probable brothers George (1911) and Charles (1919). If any names their parents, it settles the Suffolk question. These are at the PEI Archives, whose online database has been offline since September 2026; they can be ordered by email.</li>
+ <li>The will of William Smith's son that Joyce holds, which leaves land to “James Smith”: does it say “my brother”?</li>
+ <li>William Smith's own will (proved 8 May 1858) and his family's 1831 passage (Elliott, <i>Island Magazine</i> #41).</li>
+ <li>Lillie Smith's marriage (c. 1895–1905) and Roland's baptism (1881): who their parents were.</li>
+ <li>John A. McDonald's birth in Nova Scotia (~1865–66): novascotiagenealogy.com.</li>
+ <li>Ida and Pop's 1929 Somerville marriage record (names Ida's parents and Pop's).</li>
+</ul>
+<p class="note">Living people appear by first name only. This page is unlisted. Built for Joyce by Garrett, with help from Claude.</p>
+</div>
+</template>
+
+<script src="data.js"></script>
+<script>
+(function(){
+const P=window.PEOPLE, F=window.FAMILIES, S=window.SOURCES;
+const byId={}; P.forEach(p=>byId[p.id]=p);
+const UX=176, BW=158, BH=74, ROW=200, TOP=0;
+const X=p=>p.x*UX, Y=p=>p.g*ROW+TOP;
+const svgNS="http://www.w3.org/2000/svg";
+const world=document.getElementById('world'), svg=document.getElementById('svg');
+const el=(t,a,parent)=>{const e=document.createElementNS(svgNS,t);for(const k in a)e.setAttribute(k,a[k]);(parent||world).appendChild(e);return e};
+const yr=s=>{if(!s)return'';const m=String(s).match(/\b(1[6-9]\d\d|20\d\d)\b/);return m?m[1]:''};
+const datesOf=p=>{if(p.living)return'';if(p.d&&/before/i.test(p.d)&&!p.b)return'd. before '+yr(p.d);const b=yr(p.b),d=yr(p.d);if(b&&d)return b+'–'+d;if(b)return'b. '+b;if(d)return'd. '+d;return p.d?('d. '+p.d):''};
+
+// direct line (for highlighting)
+const parentsOf={}; F.forEach(f=>f.c.forEach(c=>{(parentsOf[c]=parentsOf[c]||[]).push(f)}));
+const childrenFams={}; F.forEach(f=>f.p.forEach(q=>{(childrenFams[q]=childrenFams[q]||[]).push(f)}));
+const spousesOf=id=>{const s=new Set();(childrenFams[id]||[]).forEach(f=>f.p.forEach(q=>{if(q!==id)s.add(q)}));return[...s]};
+
+// direct ancestors of Joyce and Garrett get the highlight
+P.forEach(p=>p.star=false);
+const mark=id=>{const p=byId[id];if(!p||p.star)return;if(!p.unknown)p.star=true;else return;(parentsOf[id]||[]).forEach(f=>f.p.forEach(mark))};
+['joyce','garrett'].forEach(mark);
+// ---------- lines
+const lines=el('g',{}), cards=el('g',{}), labels=el('g',{});
+const depthUsed={};
+F.forEach((f,i)=>{
+  const ps=f.p.map(id=>byId[id]); const g=ps[0].g; const bottom=Y(ps[0])+BH;
+  const cls='ln'+(f.kind==='hyp'?' hyp':'');
+  let mx, top;
+  if(ps.length===2){
+    const key=ps.map(p=>p.id).sort().join('|');
+    const shared=ps.map(p=>p.id);
+    let d=10; shared.forEach(id=>{depthUsed[id]=depthUsed[id]||{};});
+    // depth: count prior marriages of either partner drawn already (different partner)
+    const prior=new Set(); shared.forEach(id=>Object.keys(depthUsed[id]).forEach(k=>{if(k!==key)prior.add(k)}));
+    if(depthUsed[shared[0]][key]) d=depthUsed[shared[0]][key]; else { d=10+prior.size*12; shared.forEach(id=>depthUsed[id][key]=d); }
+    const [a,b]=ps.map(X).sort((u,v)=>u-v);
+    const y=bottom+d;
+    el('path',{d:`M${a},${bottom} V${y} H${b} V${bottom}`,class:'ln'+(f.kind==='hyp'&&!f.c.length?' hyp':'')},lines);
+    mx=(a+b)/2; top=y;
+  } else { mx=X(ps[0]); top=bottom; }
+  if(!f.c.length) return;
+  const kids=f.c.map(id=>byId[id]);
+  const ky=Y(kids[0]); const bar=ky-26-(f.lane||0)*12;
+  const xs=kids.map(X).concat([mx]); const lo=Math.min(...xs), hi=Math.max(...xs);
+  const pth=`M${mx},${top} V${bar} M${lo},${bar} H${hi} `+kids.map(k=>`M${X(k)},${bar} V${ky}`).join(' ');
+  const pe=el('path',{d:pth,class:cls},lines); pe.dataset.fam=i;
+  if(f.label){const t=el('text',{x:mx+6,y:bar-5,class:'lbl'},labels);t.textContent=f.label}
+});
+// Abigal dotted lead
+if(window.ABIGAL_LINK){const a=byId[ABIGAL_LINK.from], b=byId[ABIGAL_LINK.to];
+  const x1=X(a)-BW/2, y1=Y(a)+BH/2, x2=X(b), y2=Y(b)+BH;
+  el('path',{d:`M${x1},${y1} C${x1-140},${y1} ${x2},${y2+160} ${x2},${y2}`,class:'ln hyp'},lines);
+  const t=el('text',{x:x1-150,y:y1-40,class:'lbl'},labels);t.textContent=ABIGAL_LINK.label;}
+
+// era labels
+const minX=Math.min(...P.map(X))-BW/2-30;
+[[-5,'1643','Plymouth Colony'],[-4,'1665–1735','Massachusetts'],[-3,'1690s','Berkley, Mass.'],[-2,'1710–1780','Connecticut · New York'],[-1,'Before 1789','Suffolk · Loyalists to N.B. 1783'],[0,'1789–1885','Suffolk → PEI 1831 · Gagetown N.B.'],[1,'1799–1919','PEI · New Brunswick · Nova Scotia'],[2,'1843–1939','PEI · Gagetown · Lynn, Mass.'],[3,'1872–1972','Canoe Cove · Fairview'],[4,'1909–2019','PEI → Watertown, Mass.'],[5,'',''],[6,'','']].forEach(([g,a,b])=>{
+  if(!a)return; const t=el('text',{x:minX,y:g*ROW+30,class:'era','text-anchor':'end'},labels);t.textContent=a;
+  const t2=el('text',{x:minX,y:g*ROW+50,class:'era2','text-anchor':'end'},labels);t2.textContent=b;});
+
+// ---------- cards
+const wrap=(s,n)=>{const w=s.split(' ');const out=[''];w.forEach(x=>{if((out[out.length-1]+' '+x).trim().length>n&&out[out.length-1])out.push(x);else out[out.length-1]=(out[out.length-1]+' '+x).trim()});return out};
+const cardEls={};
+P.forEach(p=>{
+  const g=el('g',{class:`card ${p.conf}${p.star?' star':''}`,transform:`translate(${X(p)-BW/2},${Y(p)})`,tabindex:0},cards);
+  g.dataset.id=p.id; cardEls[p.id]=g;
+  el('rect',{class:'bg',width:BW,height:BH,rx:9},g);
+  const nl=wrap(p.name,21).slice(0,2);
+  nl.forEach((s,i)=>{const t=el('text',{x:10,y:19+i*15,class:'nm'},g);t.textContent=s});
+  let y=19+nl.length*15+1;
+  const dt=datesOf(p); if(dt){const t=el('text',{x:10,y,class:'dt'},g);t.textContent=dt;y+=14}
+  if(p.sub&&y<BH-4){const t=el('text',{x:10,y,class:'sb'},g);t.textContent=p.sub.length>27?p.sub.slice(0,26)+'…':p.sub}
+  if(p.fix){const t=el('text',{x:BW-16,y:16,class:'fx'},g);t.textContent='✎'}
+});
+
+// ---------- pan / zoom
+let k=1,tx=0,ty=0; const MINK=.12,MAXK=2.6;
+const apply=()=>world.setAttribute('transform',`translate(${tx},${ty}) scale(${k})`);
+const zoomAt=(f,cx,cy)=>{const nk=Math.max(MINK,Math.min(MAXK,k*f));tx=cx-(cx-tx)*nk/k;ty=cy-(cy-ty)*nk/k;k=nk;apply()};
+const stage=document.getElementById('stage');
+const pts=new Map(); let last=null, moved=0, pinch=null;
+stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}}
+  stage.classList.add('drag');hideHint()});
+stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+    tx+=cx-pinch.cx;ty+=cy-pinch.cy;zoomAt(d/pinch.d,cx,cy);pinch={d,cx,cy};moved+=10;return}
+  const dx=e.clientX-prev.x,dy=e.clientY-prev.y;moved+=Math.abs(dx)+Math.abs(dy);tx+=dx;ty+=dy;apply()});
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)stage.classList.remove('drag');
+  if(e.type==='pointerup'&&moved<6&&pts.size===0){const c=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.card');if(c)select(c.dataset.id);}};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{e.preventDefault();hideHint();if(e.ctrlKey)zoomAt(Math.exp(-e.deltaY*.01),e.clientX,e.clientY);
+  else if(Math.abs(e.deltaY)>=40&&!e.deltaX&&e.deltaMode===0&&Number.isInteger(e.deltaY))zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY);
+  else{tx-=e.deltaX;ty-=e.deltaY;apply()}},{passive:false});
+document.getElementById('zin').onclick=()=>zoomAt(1.3,innerWidth/2,innerHeight/2);
+document.getElementById('zout').onclick=()=>zoomAt(1/1.3,innerWidth/2,innerHeight/2);
+const bbox=()=>{const xs=P.map(X),ys=P.map(Y);return{x0:Math.min(...xs)-BW/2-260,x1:Math.max(...xs)+BW/2+20,y0:Math.min(...ys)-20,y1:Math.max(...ys)+BH+20}};
+const fit=()=>{const b=bbox(),W=innerWidth,H=innerHeight-60;k=Math.min(W/(b.x1-b.x0),H/(b.y1-b.y0));tx=(W-(b.x1-b.x0)*k)/2-b.x0*k;ty=60+(H-(b.y1-b.y0)*k)/2-b.y0*k;apply()};
+const focus=(id,kk)=>{const p=byId[id];k=kk||Math.max(k,.85);const panelW=innerWidth>640&&document.getElementById('panel').classList.contains('open')?430:0;
+  const H=innerWidth<=640&&document.getElementById('panel').classList.contains('open')?innerHeight*.28:innerHeight;
+  tx=(innerWidth-panelW)/2-X(p)*k;ty=(innerWidth<=640&&H<innerHeight)?(70-Y(p)*k):((H+40)/2-(Y(p)+BH/2)*k);world.style.transition='transform .45s';apply();setTimeout(()=>world.style.transition='',460)};
+document.getElementById('fit').onclick=fit;
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{select(b.dataset.go)});
+let hintT; const hideHint=()=>{document.getElementById('hint').style.opacity=0};
+setTimeout(hideHint,6000);
+
+// ---------- panel
+const panel=document.getElementById('panel');
+const close=()=>{panel.classList.remove('open');Object.values(cardEls).forEach(c=>c.classList.remove('sel','dim'));document.querySelectorAll('path.hot').forEach(p=>p.classList.remove('hot'))};
+const confName={doc:'Documented',prob:'Probable',hyp:'Hypothesis',unk:'Unknown'};
+const link=id=>`<a data-sel="${id}">${byId[id].living?byId[id].name:byId[id].name}</a>`;
+function select(id){
+  const p=byId[id]; if(!p)return;
+  Object.values(cardEls).forEach(c=>c.classList.remove('sel'));cardEls[id].classList.add('sel');
+  document.querySelectorAll('path.hot').forEach(x=>x.classList.remove('hot'));
+  F.forEach((f,i)=>{if(f.p.includes(id)||f.c.includes(id))document.querySelectorAll(`path[data-fam="${i}"]`).forEach(x=>x.classList.add('hot'))});
+  const used=[]; const cite=arr=>(arr||[]).map(s=>{let n=used.indexOf(s);if(n<0){used.push(s);n=used.length-1}return`<a href="#src-${n+1}">${n+1}</a>`}).join(',');
+  let h=`<button class="btn x" data-close>✕</button><h2>${p.name}</h2>`;
+  if(p.alt)h+=`<div class="dt" style="color:var(--muted)">${p.alt}</div>`;
+  h+=`<span class="pill ${p.conf}">${confName[p.conf]}</span>`;
+  if(p.living)h+=`<span class="pill unk" style="border-style:solid">Living</span>`;
+  if((parentsOf[id]||[]).some(f=>f.kind==='hyp')&&!p.unknown)h+=`<span class="pill hyp">Parents unproven</span>`;
+  if(p.sub)h+=`<div style="color:var(--muted);font-size:14px">${p.sub}</div>`;
+  if(!p.living&&(p.b||p.d))h+=`<table style="margin-top:10px">${p.b?`<tr><td>Born</td><td>${p.b}</td></tr>`:''}${p.d?`<tr><td>Died</td><td>${p.d}</td></tr>`:''}</table>`;
+  if(p.fix)h+=`<div class="fixbox"><b>✎ Corrected</b><br>${p.fix}</div>`;
+  if(p.note)h+=`<div class="note">${p.note}</div>`;
+  if(p.facts&&p.facts.length){h+=`<h3>What the records say</h3><table>`+p.facts.map(([a,b,s])=>`<tr><td>${a||''}</td><td>${b}<sup>${cite(s)}</sup></td></tr>`).join('')+`</table>`}
+  const par=(parentsOf[id]||[]).map(f=>f.p.map(link).join(' &amp; ')+(f.kind==='hyp'?' <i style="color:var(--hyp)">(unproven)</i>':'')).join('<br>');
+  const sp=spousesOf(id).map(link).join(', ');
+  const kids=(childrenFams[id]||[]).flatMap(f=>f.c.map(c=>link(c)+(f.kind==='hyp'?' <i style="color:var(--hyp)">(?)</i>':'')));
+  h+=`<h3>Family</h3><div class="rel">${par?`<div><b>Parents:</b> ${par}</div>`:''}${sp?`<div><b>Spouse${spousesOf(id).length>1?'s':''}:</b> ${sp}</div>`:''}${kids.length?`<div><b>Children:</b> ${kids.join(', ')}</div>`:''}</div>`;
+  if(used.length){h+=`<h3>Sources</h3><ol class="srcs">`+used.map((s,i)=>{const o=S[s];return`<li id="src-${i+1}">${o.t}. <i>${o.k}</i>${o.url?` · <a href="${o.url}" target="_blank" rel="noopener">link</a>`:''}${o.img?`<a href="${o.img}" target="_blank"><img loading="lazy" src="${o.img}" alt=""></a>`:''}</li>`}).join('')+`</ol>`}
+  panel.innerHTML=h;panel.classList.add('open');panel.scrollTop=0;
+  focus(id);
+  history.replaceState(null,'','#'+id);
+}
+panel.addEventListener('click',e=>{const a=e.target.closest('[data-sel]');if(a){e.preventDefault();select(a.dataset.sel)}
+  if(e.target.closest('[data-close]')){close();history.replaceState(null,'',location.pathname)}
+  const s=e.target.closest('a[href^="#src-"]');if(s){e.preventDefault();const t=panel.querySelector(s.getAttribute('href'));t&&t.scrollIntoView({behavior:'smooth'});panel.querySelectorAll('li').forEach(l=>l.style.color='');t.style.color='var(--ink)'}});
+document.getElementById('guideBtn').onclick=()=>{panel.innerHTML=document.getElementById('guideTpl').innerHTML;
+  panel.querySelector('#fixlist').innerHTML=P.filter(p=>p.fix).map(p=>`<li><a data-sel="${p.id}" style="color:var(--accent);cursor:pointer"><b>${p.name}</b></a>: ${p.fix}</li>`).join('');
+  panel.classList.add('open');panel.scrollTop=0};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+// search
+const dl=document.getElementById('names');P.filter(p=>!p.unknown).forEach(p=>{const o=document.createElement('option');o.value=p.name;dl.appendChild(o)});
+document.getElementById('q').addEventListener('change',e=>{const v=e.target.value.toLowerCase();const p=P.find(p=>p.name.toLowerCase()===v)||P.find(p=>p.name.toLowerCase().includes(v));if(p){select(p.id);e.target.value='';e.target.blur()}});
+
+fit();
+if(k<.4){const mob=innerWidth<=640;k=mob?.36:.5;tx=innerWidth/2-(mob?X(byId['ida']):-11*UX)*k;ty=(mob?60:70)-(mob?0:Y(byId['wsParents']))*k;apply()}
+const h=location.hash.slice(1); if(h&&byId[h])select(h);
+window.addEventListener('resize',()=>{if(!panel.classList.contains('open'))fit()});
+})();
+</script>
+</body>
+</html>
