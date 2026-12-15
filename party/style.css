@@ -256,3 +256,8 @@ td .acts { display: flex; gap: 6px; flex-wrap: wrap; }
   table.gt td.c-acts, table.gt td.c-edit { grid-column: 1 / 3; }
 }
 .whoami { font-size: 13px; color: var(--muted); }
+
+/* 12/15: guests missed that the RSVP is below the invite */
+.rsvp-bar { position: sticky; top: 8px; z-index: 20; display: block; margin: 0 auto 12px; width: fit-content; background: #f08a3c; color: #fff;
+  font-weight: 700; text-decoration: none; padding: 10px 22px; border-radius: 999px; text-transform: uppercase; letter-spacing: .1em; font-size: 15px;
+  box-shadow: 0 8px 20px -8px rgba(31, 60, 110, .5); }

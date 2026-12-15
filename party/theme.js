@@ -142,7 +142,7 @@ function musicButton(ev, withCover = true) {
   cover.innerHTML = `<div class="cover-card">${confettiDots(22)}
       <div class="cover-env"><div class="cover-flap"></div><div class="cover-seal">🎈</div></div>
       <div class="cover-title">${esc(ev.title || "You're invited!")}</div>
-      <div class="cover-tap">Tap to open your invite</div>
+      <div class="cover-tap">Tap to open &amp; RSVP</div>
       <div class="cover-sub">🎵 with music</div></div>`;
   document.body.append(cover);
   cover.onclick = () => {

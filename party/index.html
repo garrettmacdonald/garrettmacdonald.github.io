@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>You're invited!</title>
+<title>You're invited! Tap to RSVP</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f06d9b">
-<meta property="og:title" content="You're invited! 🎈">
-<meta property="og:description" content="Tap to see the details and RSVP.">
+<meta property="og:title" content="You're invited! 🎈 Tap here to RSVP">
+<meta property="og:description" content="Tap to see the invite and RSVP.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Fredoka:wght@500;600;700&family=Mali:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612102150">
+<link rel="stylesheet" href="style.css?v=202612151830">
 </head>
 <body>
 <div class="wrap" id="app"><div class="skeleton"></div></div>
 <script src="app.js?v=202612102130"></script>
-<script src="theme.js?v=202612102150"></script>
+<script src="theme.js?v=202612151830"></script>
 <script>
 const E = qs.get("e") || (DEMO ? "demo" : "");
 const G = qs.get("g") || localStorage.getItem("party-guest-" + E) || "";
@@ -29,7 +29,7 @@ async function load() {
   try {
     const r = await api("getInvite", { e: E, g: G });
     Object.assign(state, r);
-    if (r.event && r.event.title) document.title = r.event.title;
+    if (r.event && r.event.title) document.title = r.event.title + " · RSVP";
     if (r.event) musicButton(r.event);
     state.editing = !state.guest || !state.guest.status || state.guest.status === "pending";
     render();
@@ -50,6 +50,7 @@ function render() {
     : ev.layout === "episode" ? episodeCard(ev, g && g.name) : null;
   if (card) {
     $("#app").innerHTML = `
+    ${!past && state.editing ? `<a class="rsvp-bar" href="#rsvp">Please RSVP below ↓</a>` : ""}
     <article class="invite">${card}
       <div class="invite-body after-episode">
         ${ev.note ? `<div class="note" style="margin-top:0">${esc(ev.note)}</div>` : ""}
